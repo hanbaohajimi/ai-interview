@@ -1,0 +1,476 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>岗位选择 - TalentScope</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', system-ui, sans-serif; scrollbar-gutter: stable; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; }
+        .delay-1 { animation-delay: 0.08s; }
+        .delay-2 { animation-delay: 0.16s; }
+        .delay-3 { animation-delay: 0.24s; }
+
+        .position-card {
+            background: white;
+            border: 1px solid #e5e9f0;
+            border-radius: 14px;
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        }
+        .position-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            transition: opacity 0.3s;
+            border-radius: 18px;
+        }
+        .position-card:hover {
+            border-color: #94a3b8;
+            background: #fafbfc;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1);
+        }
+        .position-card.selected {
+            border-color: #1e293b;
+            box-shadow: 0 0 0 2px #1e293b, 0 12px 28px rgba(30, 41, 59, 0.1);
+        }
+        .position-card.selected .card-check {
+            opacity: 1;
+            transform: scale(1);
+        }
+        .position-card-placeholder {
+            cursor: default;
+        }
+        .position-card-placeholder:hover {
+            transform: none;
+        }
+
+        .card-check {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #1e293b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transform: scale(0.5);
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            margin-bottom: 10px;
+            transition: transform 0.3s;
+        }
+        .position-card:hover .card-icon { transform: scale(1.08); }
+
+        .tech-tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, #1e293b, #334155);
+            color: white;
+            padding: 14px 32px;
+            border-radius: 14px;
+            font-size: 15px;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+        }
+        .btn-start:hover:not(:disabled) {
+            box-shadow: 0 12px 28px rgba(30,41,59,0.3);
+            transform: translateY(-2px);
+        }
+        .btn-start:active:not(:disabled) { transform: translateY(0); }
+        .btn-start:disabled {
+            background: #cbd5e1;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        .flow-step {
+            display: inline-flex;
+            align-items: center;
+            padding: 8px 18px;
+            border-radius: 100px;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            transition: background 0.2s, color 0.2s;
+        }
+        .flow-step-num {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            margin-right: 10px;
+            flex-shrink: 0;
+        }
+        .flow-step-done {
+            background: #ecfdf5;
+            color: #059669;
+        }
+        .flow-step-done .flow-step-num {
+            background: #10b981;
+            color: white;
+        }
+        .flow-step-active {
+            background: #0f172a;
+            color: white;
+        }
+        .flow-step-active .flow-step-num {
+            background: rgba(255,255,255,0.2);
+        }
+        .flow-step-inactive {
+            background: #f1f5f9;
+            color: #94a3b8;
+        }
+        .flow-step-inactive .flow-step-num {
+            background: #e2e8f0;
+            color: #64748b;
+        }
+        .flow-step-line {
+            width: 56px;
+            height: 3px;
+            border-radius: 2px;
+            flex-shrink: 0;
+        }
+        .flow-step-line-done {
+            background: #6ee7b7;
+        }
+        .flow-step-line-inactive {
+            background: #e2e8f0;
+        }
+        .feature-pill {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: 12px;
+            background: white;
+            border: 1px solid #e5e9f0;
+            transition: all 0.2s ease;
+        }
+        .feature-pill:hover {
+            border-color: #cbd5e1;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+        }
+        .feature-pill-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+        .feature-pill-text {
+            font-size: 14px;
+            font-weight: 600;
+            color: #334155;
+        }
+        .feature-pill-desc {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+    </style>
+    {% include 'aichat/_header_css.html' %}
+</head>
+<body class="bg-slate-50/80 h-dvh min-h-[600px] flex flex-col overflow-hidden">
+    {% with active_nav='chat' %}{% include 'aichat/_header.html' %}{% endwith %}
+
+    <main class="flex-1 min-h-0 overflow-hidden flex flex-col max-w-6xl mx-auto py-2 sm:py-3 px-4 sm:px-6 lg:px-8 w-full">
+        <!-- Progress Steps -->
+        <div class="flex items-center justify-center mb-2 sm:mb-3 animate-fade-in flex-shrink-0">
+            <div class="flex items-center space-x-3">
+                <span class="flow-step flow-step-done">
+                    <span class="flow-step-num"><i class="fa fa-check" style="font-size:12px"></i></span>
+                    <span class="flow-step-text">设备检测</span>
+                </span>
+                <div class="flow-step-line flow-step-line-done"></div>
+                <span class="flow-step flow-step-active">
+                    <span class="flow-step-num">2</span>
+                    <span class="flow-step-text">岗位选择</span>
+                </span>
+                <div class="flow-step-line flow-step-line-inactive"></div>
+                <span class="flow-step flow-step-inactive">
+                    <span class="flow-step-num">3</span>
+                    <span class="flow-step-text">题型选择</span>
+                </span>
+                <div class="flow-step-line flow-step-line-inactive"></div>
+                <span class="flow-step flow-step-inactive">
+                    <span class="flow-step-num">4</span>
+                    <span class="flow-step-text">正式面试</span>
+                </span>
+            </div>
+        </div>
+
+        <!-- Page Header -->
+        <div class="text-center mb-3 sm:mb-4 animate-fade-in delay-1 flex-shrink-0">
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">选择目标岗位</h1>
+            <p class="text-sm text-slate-500 mt-1 max-w-xl mx-auto">
+                选择技术方向，系统将匹配专业面试题库
+            </p>
+        </div>
+
+        <!-- Position Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 mb-3 sm:mb-4 flex-shrink-0">
+            <!-- Frontend Position -->
+            <div class="position-card animate-fade-in delay-2" data-type="frontend" data-collection="web_frontend_questions" onclick="selectPosition(this)">
+                <div class="card-check">
+                    <i class="fa fa-check text-white text-xs"></i>
+                </div>
+                <div class="card-icon bg-blue-50 text-blue-600">
+                    <i class="fa fa-code"></i>
+                </div>
+                <div class="mb-1">
+                    <span class="text-[11px] font-bold text-slate-400 uppercase tracking-widest">POSITION</span>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900 mb-2">Web 前端开发工程师</h3>
+                <p class="text-sm text-slate-500 leading-snug mb-3">
+                    HTML/CSS/JS、前端框架、浏览器原理、性能优化、工程化
+                </p>
+                <div class="flex flex-wrap gap-2 mb-3">
+                    <span class="tech-tag bg-blue-50 text-blue-700">JavaScript</span>
+                    <span class="tech-tag bg-cyan-50 text-cyan-700">React / Vue</span>
+                    <span class="tech-tag bg-violet-50 text-violet-700">TypeScript</span>
+                    <span class="tech-tag bg-amber-50 text-amber-700">性能优化</span>
+                    <span class="tech-tag bg-emerald-50 text-emerald-700">工程化</span>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                    <div class="flex items-center flex-wrap gap-2 sm:gap-3 text-[12px] text-slate-500">
+                        <span><i class="fa fa-database mr-1 text-slate-400"></i>专业题库</span>
+                        <span><i class="fa fa-clock-o mr-1 text-slate-400"></i>约 30 分钟</span>
+                        <span><i class="fa fa-signal mr-1 text-slate-400"></i>难度：中等</span>
+                        <span class="text-slate-400"><i class="fa fa-history mr-1"></i>上次：暂无</span>
+                    </div>
+                    <div class="flex items-center text-[12px] font-semibold text-slate-500">
+                        <span class="inline-block w-2 h-2 rounded-full bg-blue-400 mr-1.5"></span>技术面
+                    </div>
+                </div>
+            </div>
+
+            <!-- Backend Position -->
+            <div class="position-card animate-fade-in delay-3" data-type="backend" data-collection="java_backend_questions" onclick="selectPosition(this)">
+                <div class="card-check">
+                    <i class="fa fa-check text-white text-xs"></i>
+                </div>
+                <div class="card-icon bg-orange-50 text-orange-600">
+                    <i class="fa fa-server"></i>
+                </div>
+                <div class="mb-1">
+                    <span class="text-[11px] font-bold text-slate-400 uppercase tracking-widest">POSITION</span>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900 mb-2">Java 后端开发工程师</h3>
+                <p class="text-sm text-slate-500 leading-snug mb-3">
+                    Java 核心、Spring 生态、数据库与缓存、分布式、微服务
+                </p>
+                <div class="flex flex-wrap gap-2 mb-3">
+                    <span class="tech-tag bg-orange-50 text-orange-700">Java</span>
+                    <span class="tech-tag bg-green-50 text-green-700">Spring Boot</span>
+                    <span class="tech-tag bg-blue-50 text-blue-700">MySQL</span>
+                    <span class="tech-tag bg-red-50 text-red-700">Redis</span>
+                    <span class="tech-tag bg-purple-50 text-purple-700">微服务</span>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                    <div class="flex items-center flex-wrap gap-2 sm:gap-3 text-[12px] text-slate-500">
+                        <span><i class="fa fa-database mr-1 text-slate-400"></i>专业题库</span>
+                        <span><i class="fa fa-clock-o mr-1 text-slate-400"></i>约 30 分钟</span>
+                        <span><i class="fa fa-signal mr-1 text-slate-400"></i>难度：中等</span>
+                        <span class="text-slate-400"><i class="fa fa-history mr-1"></i>上次：暂无</span>
+                    </div>
+                    <div class="flex items-center text-[12px] font-semibold text-slate-500">
+                        <span class="inline-block w-2 h-2 rounded-full bg-orange-400 mr-1.5"></span>技术面
+                    </div>
+                </div>
+            </div>
+
+            <!-- Python 算法工程师 (Placeholder) -->
+            <div class="position-card position-card-placeholder animate-fade-in delay-3" title="敬请期待">
+                <div class="card-icon bg-emerald-50 text-emerald-600">
+                    <i class="fa fa-line-chart"></i>
+                </div>
+                <div class="mb-1">
+                    <span class="text-[11px] font-bold text-slate-400 uppercase tracking-widest">POSITION</span>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900 mb-2">Python 算法工程师</h3>
+                <p class="text-sm text-slate-500 leading-snug mb-3">
+                    负责算法优化、数据处理和模型测试
+                </p>
+                <div class="flex flex-wrap gap-2 mb-3">
+                    <span class="tech-tag bg-emerald-50 text-emerald-700">Python</span>
+                    <span class="tech-tag bg-violet-50 text-violet-700">AI</span>
+                    <span class="tech-tag bg-sky-50 text-sky-700">Data Analysis</span>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                    <div class="flex items-center flex-wrap gap-2 sm:gap-3 text-[12px] text-slate-500">
+                        <span><i class="fa fa-database mr-1 text-slate-400"></i>专业题库</span>
+                        <span><i class="fa fa-clock-o mr-1 text-slate-400"></i>约 30 分钟</span>
+                        <span><i class="fa fa-signal mr-1 text-slate-400"></i>难度：中等</span>
+                        <span class="text-slate-400"><i class="fa fa-history mr-1"></i>上次：暂无</span>
+                    </div>
+                    <div class="flex items-center text-[12px] font-semibold text-slate-500">
+                        <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 mr-1.5"></span>技术面
+                    </div>
+                </div>
+            </div>
+
+            <!-- 运维工程师 (Placeholder) -->
+            <div class="position-card position-card-placeholder animate-fade-in delay-3" title="敬请期待">
+                <div class="card-icon bg-indigo-50 text-indigo-600">
+                    <i class="fa fa-cogs"></i>
+                </div>
+                <div class="mb-1">
+                    <span class="text-[11px] font-bold text-slate-400 uppercase tracking-widest">POSITION</span>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900 mb-2">运维工程师</h3>
+                <p class="text-sm text-slate-500 leading-snug mb-3">
+                    负责系统部署、运维和监控
+                </p>
+                <div class="flex flex-wrap gap-2 mb-3">
+                    <span class="tech-tag bg-amber-50 text-amber-700">Linux</span>
+                    <span class="tech-tag bg-sky-50 text-sky-700">Docker</span>
+                    <span class="tech-tag bg-rose-50 text-rose-700">CI/CD</span>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                    <div class="flex items-center flex-wrap gap-2 sm:gap-3 text-[12px] text-slate-500">
+                        <span><i class="fa fa-database mr-1 text-slate-400"></i>专业题库</span>
+                        <span><i class="fa fa-clock-o mr-1 text-slate-400"></i>约 30 分钟</span>
+                        <span><i class="fa fa-signal mr-1 text-slate-400"></i>难度：中等</span>
+                        <span class="text-slate-400"><i class="fa fa-history mr-1"></i>上次：暂无</span>
+                    </div>
+                    <div class="flex items-center text-[12px] font-semibold text-slate-500">
+                        <span class="inline-block w-2 h-2 rounded-full bg-indigo-400 mr-1.5"></span>技术面
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lower Section: Features & Flow -->
+        <div class="flex-shrink-0 py-2 sm:py-3">
+            <div class="max-w-2xl mx-auto w-full px-2 sm:px-0 animate-fade-in" style="animation-delay: 0.3s;">
+                <div class="grid grid-cols-3 gap-2 sm:gap-3">
+                    <div class="feature-pill">
+                        <div class="feature-pill-icon bg-slate-100 text-slate-600"><i class="fa fa-book"></i></div>
+                        <div>
+                            <div class="feature-pill-text">专业题库</div>
+                            <div class="feature-pill-desc">针对性技术题目</div>
+                        </div>
+                    </div>
+                    <div class="feature-pill">
+                        <div class="feature-pill-icon bg-slate-100 text-slate-600"><i class="fa fa-bar-chart"></i></div>
+                        <div>
+                            <div class="feature-pill-text">AI 深度评估</div>
+                            <div class="feature-pill-desc">多维度能力分析</div>
+                        </div>
+                    </div>
+                    <div class="feature-pill">
+                        <div class="feature-pill-icon bg-slate-100 text-slate-600"><i class="fa fa-comments-o"></i></div>
+                        <div>
+                            <div class="feature-pill-text">实时反馈</div>
+                            <div class="feature-pill-desc">语音与表现解析</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action -->
+        <form id="position-form" method="post" class="text-center animate-fade-in delay-3 pt-2 sm:pt-3 pb-3 flex-shrink-0">
+            {% csrf_token %}
+            <input type="hidden" id="position_type" name="position_type" value="">
+            <input type="hidden" id="question_collection" name="question_collection" value="">
+            <button id="start-btn" type="submit" class="btn-start" disabled>
+                <span id="btn-text">请选择一个岗位方向</span>
+                <i id="btn-arrow" class="fa fa-arrow-right ml-3 opacity-0 transition-opacity"></i>
+            </button>
+            <p id="start-hint" class="text-sm text-slate-500 mt-2">选择岗位后进入题型配置</p>
+        </form>
+    </main>
+
+    {% include 'aichat/_header_js.html' %}
+    <script>
+        let selectedCard = null;
+
+        function selectPosition(card) {
+            document.querySelectorAll('.position-card').forEach(c => c.classList.remove('selected'));
+            card.classList.add('selected');
+            selectedCard = card;
+
+            const type = card.dataset.type;
+            const collection = card.dataset.collection;
+            document.getElementById('position_type').value = type;
+            document.getElementById('question_collection').value = collection;
+
+            const btn = document.getElementById('start-btn');
+            const btnText = document.getElementById('btn-text');
+            const btnArrow = document.getElementById('btn-arrow');
+            const hint = document.getElementById('start-hint');
+
+            btn.disabled = false;
+            btnArrow.style.opacity = '1';
+
+            const labels = {
+                'frontend': 'Web 前端开发工程师',
+                'backend': 'Java 后端开发工程师'
+            };
+            btnText.textContent = '下一步：配置 ' + (labels[type] || '') + ' 题型';
+            hint.textContent = '选择完成后将进入题型配置页面';
+            hint.className = 'text-base text-emerald-600 mt-3 font-medium';
+        }
+    </script>
+</body>
+</html>

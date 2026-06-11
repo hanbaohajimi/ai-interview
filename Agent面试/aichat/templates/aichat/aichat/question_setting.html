@@ -1,0 +1,294 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>题型选择 - TalentScope</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', system-ui, sans-serif; scrollbar-gutter: stable; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; }
+        .delay-1 { animation-delay: 0.08s; }
+        .delay-2 { animation-delay: 0.16s; }
+        .delay-3 { animation-delay: 0.24s; }
+
+        .flow-step {
+            display: inline-flex;
+            align-items: center;
+            padding: 8px 18px;
+            border-radius: 100px;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            transition: background 0.2s, color 0.2s;
+        }
+        .flow-step-num {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            margin-right: 10px;
+            flex-shrink: 0;
+        }
+        .flow-step-done {
+            background: #ecfdf5;
+            color: #059669;
+        }
+        .flow-step-done .flow-step-num {
+            background: #10b981;
+            color: white;
+        }
+        .flow-step-active {
+            background: #0f172a;
+            color: white;
+        }
+        .flow-step-active .flow-step-num {
+            background: rgba(255,255,255,0.2);
+        }
+        .flow-step-inactive {
+            background: #f1f5f9;
+            color: #94a3b8;
+        }
+        .flow-step-inactive .flow-step-num {
+            background: #e2e8f0;
+            color: #64748b;
+        }
+        .flow-step-line {
+            width: 56px;
+            height: 3px;
+            border-radius: 2px;
+            flex-shrink: 0;
+        }
+        .flow-step-line-done { background: #6ee7b7; }
+        .flow-step-line-inactive { background: #e2e8f0; }
+
+        .setting-card {
+            background: white;
+            border: 1px solid #e5e9f0;
+            border-radius: 16px;
+            padding: 24px;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        }
+
+        .count-input {
+            width: 100%;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px 16px;
+            font-size: 16px;
+            font-weight: 600;
+            text-align: center;
+            color: #0f172a;
+            transition: all 0.2s;
+            background: #f8fafc;
+        }
+        .count-input:focus {
+            outline: none;
+            border-color: #1e293b;
+            box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08);
+            background: white;
+        }
+
+        .btn-next {
+            background: linear-gradient(135deg, #1e293b, #334155);
+            color: white;
+            padding: 14px 32px;
+            border-radius: 14px;
+            font-size: 15px;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+        }
+        .btn-next:hover {
+            box-shadow: 0 12px 28px rgba(30,41,59,0.3);
+            transform: translateY(-2px);
+        }
+        .btn-next:active { transform: translateY(0); }
+
+        .btn-back {
+            padding: 14px 24px;
+            border-radius: 14px;
+            font-size: 15px;
+            font-weight: 600;
+            border: 1px solid #e2e8f0;
+            background: white;
+            color: #475569;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+        }
+        .btn-back:hover {
+            background: #f8fafc;
+            border-color: #94a3b8;
+        }
+    </style>
+    {% include 'aichat/_header_css.html' %}
+</head>
+<body class="bg-slate-50/80 h-dvh min-h-[600px] flex flex-col overflow-hidden">
+    {% with active_nav='question_setting' %}{% include 'aichat/_header.html' %}{% endwith %}
+
+    <main class="flex-1 min-h-0 overflow-hidden flex flex-col max-w-4xl mx-auto py-2 px-4 sm:px-6 lg:px-8 w-full">
+        <!-- Progress Steps: 设备检测 → 岗位选择 → 题型选择 → 正式面试 -->
+        <div class="flex items-center justify-center mb-2 animate-fade-in flex-shrink-0">
+            <div class="flex items-center space-x-3">
+                <span class="flow-step flow-step-done">
+                    <span class="flow-step-num"><i class="fa fa-check" style="font-size:12px"></i></span>
+                    <span class="flow-step-text">设备检测</span>
+                </span>
+                <div class="flow-step-line flow-step-line-done"></div>
+                <span class="flow-step flow-step-done">
+                    <span class="flow-step-num"><i class="fa fa-check" style="font-size:12px"></i></span>
+                    <span class="flow-step-text">岗位选择</span>
+                </span>
+                <div class="flow-step-line flow-step-line-done"></div>
+                <span class="flow-step flow-step-active">
+                    <span class="flow-step-num">3</span>
+                    <span class="flow-step-text">题型选择</span>
+                </span>
+                <div class="flow-step-line flow-step-line-inactive"></div>
+                <span class="flow-step flow-step-inactive">
+                    <span class="flow-step-num">4</span>
+                    <span class="flow-step-text">正式面试</span>
+                </span>
+            </div>
+        </div>
+
+        <!-- Page Header -->
+        <div class="text-center mb-4 animate-fade-in delay-1 flex-shrink-0">
+            <h1 class="text-xl font-bold text-slate-900 tracking-tight">配置面试题型</h1>
+            <p class="text-sm text-slate-500 mt-1 max-w-xl mx-auto leading-relaxed">
+                设定基础题和简历题的出题数量，系统将按顺序先考察基础知识，再针对简历深入追问
+            </p>
+        </div>
+
+        {% if messages %}
+            <div class="space-y-2 mb-3 animate-fade-in flex-shrink-0">
+                {% for message in messages %}
+                    <div class="rounded-xl border px-4 py-3 text-sm {% if message.tags == 'success' %}border-emerald-200 bg-emerald-50 text-emerald-700{% else %}border-amber-200 bg-amber-50 text-amber-700{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <!-- Settings Cards -->
+        <form method="post" class="flex-1 min-h-0 flex flex-col">
+            {% csrf_token %}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4 animate-fade-in delay-2">
+                <div class="setting-card">
+                    <div class="flex items-center mb-4">
+                        <div class="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center mr-3">
+                            <i class="fa fa-database text-blue-600"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">基础题</h3>
+                            <p class="text-xs text-slate-500">题库候选 · 考察核心知识</p>
+                        </div>
+                    </div>
+                    <input type="number" name="knowledge_count" min="0" max="20"
+                        value="{{ question_settings.knowledge_count }}"
+                        class="count-input" id="knowledge-count">
+                    <p class="text-xs text-slate-400 mt-2 text-center">从专业题库中抽取的基础知识问题</p>
+                </div>
+
+                <div class="setting-card">
+                    <div class="flex items-center mb-4">
+                        <div class="w-10 h-10 bg-amber-50 rounded-xl flex items-center justify-center mr-3">
+                            <i class="fa fa-file-text text-amber-600"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">简历题</h3>
+                            <p class="text-xs text-slate-500">针对简历 · 深度追问</p>
+                        </div>
+                    </div>
+                    <input type="number" name="resume_count" min="0" max="20"
+                        value="{{ question_settings.resume_count }}"
+                        class="count-input" id="resume-count">
+                    <p class="text-xs text-slate-400 mt-2 text-center">基于您的简历内容生成或上轮追问</p>
+                </div>
+            </div>
+
+            <!-- Summary -->
+            <div class="setting-card mb-4 animate-fade-in delay-2 flex-shrink-0">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center">
+                        <div class="w-10 h-10 bg-slate-100 rounded-xl flex items-center justify-center mr-3">
+                            <i class="fa fa-list-ol text-slate-600"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-slate-500">本次面试总题数</p>
+                            <p class="text-2xl font-bold text-slate-900" id="total-count">{{ question_settings.total_count }}</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xs text-slate-400">面试流程</p>
+                        <p class="text-sm font-medium text-slate-600">
+                            <span id="knowledge-label">{{ question_settings.knowledge_count }}</span> 道基础
+                            <span class="text-slate-300 mx-1">→</span>
+                            <span id="resume-label">{{ question_settings.resume_count }}</span> 道简历
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center justify-between pt-1 animate-fade-in delay-3 flex-shrink-0">
+                <a href="{% url 'position_select' %}" class="btn-back">
+                    <i class="fa fa-arrow-left mr-2"></i>返回岗位选择
+                </a>
+                <button type="submit" class="btn-next">
+                    下一步：进入面试<i class="fa fa-arrow-right ml-3"></i>
+                </button>
+            </div>
+        </form>
+    </main>
+
+    {% include 'aichat/_header_js.html' %}
+    <script>
+        const knowledgeInput = document.getElementById('knowledge-count');
+        const resumeInput = document.getElementById('resume-count');
+        const totalEl = document.getElementById('total-count');
+        const knowledgeLabel = document.getElementById('knowledge-label');
+        const resumeLabel = document.getElementById('resume-label');
+
+        function updateTotal() {
+            const k = Math.max(0, parseInt(knowledgeInput.value) || 0);
+            const r = Math.max(0, parseInt(resumeInput.value) || 0);
+            totalEl.textContent = k + r;
+            knowledgeLabel.textContent = k;
+            resumeLabel.textContent = r;
+        }
+
+        knowledgeInput.addEventListener('input', updateTotal);
+        resumeInput.addEventListener('input', updateTotal);
+    </script>
+</body>
+</html>

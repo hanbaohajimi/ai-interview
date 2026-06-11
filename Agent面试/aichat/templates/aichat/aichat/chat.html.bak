@@ -1,0 +1,2435 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TalentScope - 智能面试</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            50: '#f0f4ff', 100: '#dbe4ff', 200: '#bac8ff',
+                            400: '#748ffc', 500: '#4c6ef5', 600: '#3b5bdb',
+                            700: '#364fc7', 800: '#2b3d8f', 900: '#1e2d6d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .chat-message {
+            max-width: 80%;
+            animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+            line-height: 1.65;
+            font-size: 14px;
+        }
+
+        .chat-bot {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            color: #334155;
+            border-radius: 2px 18px 18px 18px;
+        }
+
+        .chat-user {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            color: white;
+            border-radius: 18px 2px 18px 18px;
+            box-shadow: 0 2px 8px rgba(30, 41, 59, 0.15);
+        }
+
+        /* Typing indicator */
+        .typing-dots {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 0;
+        }
+
+        .typing-dots span {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #94a3b8;
+            animation: typingBounce 1.4s ease-in-out infinite;
+        }
+
+        .typing-dots span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dots span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typingBounce {
+
+            0%,
+            60%,
+            100% {
+                transform: translateY(0);
+                opacity: 0.4;
+            }
+
+            30% {
+                transform: translateY(-4px);
+                opacity: 1;
+            }
+        }
+
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            min-width: 260px;
+            padding: 14px 20px;
+            border-radius: 14px;
+            background: white;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+            display: flex;
+            align-items: center;
+            transform: translateX(120%);
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border: 1px solid rgba(0, 0, 0, 0.04);
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast-icon {
+            margin-right: 12px;
+            font-size: 1.1rem;
+        }
+
+        .toast-success {
+            border-left: 3px solid #10b981;
+        }
+
+        .toast-success .toast-icon {
+            color: #10b981;
+        }
+
+        .toast-error {
+            border-left: 3px solid #ef4444;
+        }
+
+        .toast-error .toast-icon {
+            color: #ef4444;
+        }
+
+        .toast-info {
+            border-left: 3px solid #6366f1;
+        }
+
+        .toast-info .toast-icon {
+            color: #6366f1;
+        }
+
+        .toast-message {
+            color: #334155;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            border-radius: 14px;
+            overflow: hidden;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            aspect-ratio: 4/3;
+        }
+
+        .video-placeholder {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #475569;
+            pointer-events: none;
+        }
+
+        .video-placeholder i {
+            font-size: 32px;
+            margin-bottom: 8px;
+            opacity: 0.3;
+        }
+
+        .video-placeholder span {
+            font-size: 12px;
+            opacity: 0.4;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .recording-indicator {
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+
+            100% {
+                opacity: 1;
+            }
+        }
+
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+        }
+
+        .status-recording {
+            background-color: #ef4444;
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
+            animation: pulse 1.5s infinite;
+        }
+
+        .status-ready {
+            background-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+        }
+
+        .status-processing {
+            background-color: #f59e0b;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+        }
+
+        .tts-play-btn {
+            transition: all 0.2s ease;
+        }
+
+        .tts-play-btn:hover {
+            transform: scale(1.08);
+        }
+
+        .tts-play-btn:active {
+            transform: scale(0.92);
+        }
+
+        .input-mode-toggle {
+            display: inline-flex;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+            background: #f1f5f9;
+            padding: 2px;
+        }
+
+        .input-mode-btn {
+            padding: 6px 16px;
+            font-size: 13px;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            color: #64748b;
+            transition: all 0.2s;
+            font-weight: 500;
+            border-radius: 8px;
+        }
+
+        .input-mode-btn.active {
+            background: #1e293b;
+            color: white;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+        }
+
+        .input-mode-btn:hover:not(.active) {
+            background: #e2e8f0;
+        }
+
+        .text-input-area {
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+        }
+
+        .text-input-area textarea {
+            flex: 1;
+            resize: none;
+            min-height: 46px;
+            max-height: 120px;
+            padding: 12px 16px;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            font-size: 14px;
+            line-height: 1.5;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            background: #f8fafc;
+            color: #1e293b;
+        }
+
+        .text-input-area textarea:focus {
+            border-color: #94a3b8;
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(148, 163, 184, 0.08);
+        }
+
+        .text-input-area textarea::placeholder {
+            color: #94a3b8;
+        }
+
+        .text-send-btn {
+            width: 46px;
+            height: 46px;
+            border-radius: 14px;
+            border: none;
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .text-send-btn:hover:not(:disabled) {
+            box-shadow: 0 4px 12px rgba(30, 41, 59, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .text-send-btn:disabled {
+            background: #cbd5e1;
+            cursor: not-allowed;
+        }
+
+        .nav-link {
+            transition: all 0.15s;
+            position: relative;
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 50%;
+            right: 50%;
+            height: 2px;
+            background: #1e293b;
+            border-radius: 1px;
+            transition: left 0.2s, right 0.2s;
+        }
+
+        .nav-link:hover::after,
+        .nav-link.active::after {
+            left: 0;
+            right: 0;
+        }
+
+        .card-section {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+        }
+
+        .btn-control {
+            padding: 10px 22px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            transition: all 0.2s;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-control:active {
+            transform: scale(0.97);
+        }
+
+        /* Dropdown animation */
+        .dropdown-menu {
+            transform-origin: top right;
+            animation: dropdownIn 0.15s ease-out;
+        }
+
+        @keyframes dropdownIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95) translateY(-4px);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 min-h-screen flex flex-col">
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
+        <div class="max-w-screen-xl mx-auto px-4 sm:px-6">
+            <div class="flex items-center justify-between h-14">
+                <div class="flex items-center space-x-8">
+                    <div class="flex items-center space-x-3">
+                        <button id="mobileMenuBtn"
+                            class="md:hidden p-1.5 -ml-1.5 text-slate-500 hover:text-slate-900 transition-colors"
+                            aria-label="打开菜单">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M4 6h16M4 12h16M4 18h16"></path>
+                            </svg>
+                        </button>
+                        <a href="{% url 'chat' %}" class="flex items-center space-x-2.5">
+                            <div class="w-8 h-8 bg-slate-900 rounded-lg flex items-center justify-center">
+                                <i class="fa fa-diamond text-white text-xs"></i>
+                            </div>
+                            <span class="text-base font-bold text-slate-900 tracking-tight">TalentScope</span>
+                        </a>
+                    </div>
+                    <nav class="hidden md:flex items-center space-x-1">
+                        <a href="{% url 'chat' %}"
+                            class="nav-link active px-3 py-4 text-sm font-medium text-slate-900">面试</a>
+                        <a href="{% url 'interview_history' %}"
+                            class="nav-link px-3 py-4 text-sm font-medium text-slate-500 hover:text-slate-900">历史记录</a>
+                        <a href="{% url 'resume' %}"
+                            class="nav-link px-3 py-4 text-sm font-medium text-slate-500 hover:text-slate-900">我的简历</a>
+                    </nav>
+                </div>
+                <div class="flex items-center">
+                    <div class="relative">
+                        <button id="userDropdownBtn"
+                            class="flex items-center space-x-2 px-3 py-1.5 rounded-lg text-sm text-slate-600 hover:bg-slate-100 transition-colors">
+                            <div class="w-7 h-7 bg-slate-200 rounded-full flex items-center justify-center">
+                                <i class="fa fa-user text-slate-500 text-xs"></i>
+                            </div>
+                            <span class="hidden sm:inline font-medium">{{ user.username }}</span>
+                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div id="userDropdown"
+                            class="hidden dropdown-menu absolute right-0 mt-1 w-48 bg-white rounded-xl shadow-lg border border-slate-200 py-1.5 z-50">
+                            <a href="{% url 'chat' %}"
+                                class="block px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors"><i
+                                    class="fa fa-comments mr-2.5 text-slate-400 w-4 text-center"></i>面试</a>
+                            <a href="{% url 'interview_history' %}"
+                                class="block px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors"><i
+                                    class="fa fa-history mr-2.5 text-slate-400 w-4 text-center"></i>历史记录</a>
+                            <a href="{% url 'resume' %}"
+                                class="block px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors"><i
+                                    class="fa fa-file-text mr-2.5 text-slate-400 w-4 text-center"></i>我的简历</a>
+                            <div class="border-t border-slate-100 my-1.5"></div>
+                            <a href="{% url 'logout' %}"
+                                class="block px-4 py-2.5 text-sm text-rose-600 hover:bg-rose-50 transition-colors"><i
+                                    class="fa fa-sign-out mr-2.5 text-rose-400 w-4 text-center"></i>退出登录</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Drawer -->
+    <div id="mobileDrawerOverlay" class="fixed inset-0 bg-black/40 z-50 hidden transition-opacity" style="opacity:0">
+        <div id="mobileDrawer"
+            class="absolute left-0 top-0 bottom-0 w-72 bg-white shadow-2xl transform -translate-x-full transition-transform duration-300">
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center space-x-2.5">
+                    <div class="w-8 h-8 bg-slate-900 rounded-lg flex items-center justify-center">
+                        <i class="fa fa-diamond text-white text-xs"></i>
+                    </div>
+                    <span class="text-base font-bold text-slate-900">TalentScope</span>
+                </div>
+                <button id="mobileDrawerClose" class="p-1.5 text-slate-400 hover:text-slate-900 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">
+                        </path>
+                    </svg>
+                </button>
+            </div>
+            <nav class="p-3 space-y-0.5">
+                <a href="{% url 'chat' %}"
+                    class="flex items-center space-x-3 px-4 py-3 rounded-xl bg-slate-100 text-slate-900 font-semibold text-sm">
+                    <i class="fa fa-comments text-slate-500 w-4 text-center"></i><span>面试</span>
+                </a>
+                <a href="{% url 'interview_history' %}"
+                    class="flex items-center space-x-3 px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm transition-colors">
+                    <i class="fa fa-history text-slate-400 w-4 text-center"></i><span>历史记录</span>
+                </a>
+                <a href="{% url 'resume' %}"
+                    class="flex items-center space-x-3 px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm transition-colors">
+                    <i class="fa fa-file-text text-slate-400 w-4 text-center"></i><span>我的简历</span>
+                </a>
+            </nav>
+            <div class="absolute bottom-0 left-0 right-0 p-4 border-t border-slate-100">
+                <a href="{% url 'logout' %}"
+                    class="flex items-center space-x-3 px-4 py-3 rounded-xl text-rose-600 hover:bg-rose-50 font-medium text-sm transition-colors">
+                    <i class="fa fa-sign-out text-rose-400 w-4 text-center"></i><span>退出登录</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <main class="flex-grow max-w-screen-xl mx-auto w-full px-4 sm:px-6 py-5 flex flex-col lg:flex-row gap-5">
+        {% csrf_token %}
+
+        <!-- Chat Area -->
+        <div class="w-full lg:w-2/3 flex flex-col card-section">
+            <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <img src="{% static 'images/interviewer-avatar.png' %}" alt="面试官"
+                        class="w-8 h-8 rounded-full object-cover ring-2 ring-slate-100">
+                    <div>
+                        <h2 class="text-sm font-semibold text-slate-800">AI 面试官</h2>
+                        <div class="flex items-center space-x-1.5">
+                            <div class="w-1.5 h-1.5 rounded-full bg-emerald-400"></div>
+                            <span class="text-[11px] text-slate-400">在线</span>
+                        </div>
+                    </div>
+                </div>
+                <span class="text-[11px] text-slate-400 font-medium">TalentScope AI</span>
+            </div>
+
+            <div id="chat-container" class="flex-grow p-5 overflow-y-auto space-y-4"
+                style="max-height: calc(100vh - 320px);">
+                <div class="flex mb-4">
+                    <img src="{% static 'images/interviewer-avatar.png' %}" alt="面试官"
+                        class="w-9 h-9 rounded-full object-cover mr-3 flex-shrink-0 ring-2 ring-slate-100">
+                    <div class="chat-message chat-bot px-4 py-3">
+                        <p>您好，我是 TalentScope 面试助手。您已选择 <strong>{% if position_type == 'frontend' %}Web 前端开发工程师{% else %}Java 后端开发工程师{% endif %}</strong> 岗位方向，点击"开始面试"即可开始，我会根据您的简历进行专业提问。</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interview Controls -->
+            <div class="border-t border-slate-100 p-5 bg-slate-50/50">
+                <!-- Position Info Banner -->
+                <div class="mb-4 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
+                    <div class="flex items-center space-x-2.5">
+                        <i class="fa {% if position_type == 'frontend' %}fa-code text-blue-500{% else %}fa-server text-orange-500{% endif %}"></i>
+                        <span class="text-xs text-slate-700 font-medium">
+                            当前岗位：<strong>{% if position_type == 'frontend' %}Web 前端开发工程师{% else %}Java 后端开发工程师{% endif %}</strong>
+                        </span>
+                    </div>
+                    <a href="{% url 'position_select' %}"
+                        class="flex-shrink-0 ml-3 px-3 py-1.5 bg-white text-slate-600 text-xs font-semibold rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors">
+                        切换岗位
+                    </a>
+                </div>
+
+                <!-- Start / End -->
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center space-x-3">
+                        <button id="start-interview" class="btn-control bg-slate-900 hover:bg-slate-800 text-white shadow-sm">
+                            <i class="fa fa-play mr-2 text-xs"></i>开始面试
+                        </button>
+                        <button id="end-interview"
+                            class="btn-control bg-rose-500 hover:bg-rose-600 text-white shadow-sm hidden">
+                            <i class="fa fa-stop mr-2 text-xs"></i>结束面试
+                        </button>
+                    </div>
+                    <div id="interview-status" class="hidden">
+                        <span class="status-indicator status-ready"></span>
+                        <span class="text-xs text-slate-500">面试进行中</span>
+                    </div>
+                </div>
+
+                <!-- Input Mode Toggle -->
+                <div id="input-mode-area" class="hidden mb-3">
+                    <div class="flex items-center space-x-3">
+                        <span class="text-xs text-slate-500 font-medium">回答方式</span>
+                        <div class="input-mode-toggle">
+                            <button id="mode-voice" class="input-mode-btn active" type="button">
+                                <i class="fa fa-microphone mr-1"></i>语音
+                            </button>
+                            <button id="mode-text" class="input-mode-btn" type="button">
+                                <i class="fa fa-keyboard-o mr-1"></i>文字
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recording Controls (Voice Mode) -->
+                <div id="recording-controls" class="hidden">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <button id="start-recording"
+                                class="btn-control bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm hidden">
+                                <i class="fa fa-circle mr-2 text-xs"></i>开始录制
+                            </button>
+                            <button id="stop-recording"
+                                class="btn-control bg-rose-500 hover:bg-rose-600 text-white shadow-sm hidden">
+                                <i class="fa fa-stop-circle mr-2 text-xs"></i>停止录制
+                            </button>
+                        </div>
+                        <div id="recording-status" class="hidden">
+                            <span class="status-indicator status-recording"></span>
+                            <span class="text-xs text-slate-500">录制中，按回车键结束回答...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Text Input (Text Mode) -->
+                <div id="text-input-controls" class="hidden">
+                    <div class="text-input-area">
+                        <textarea id="text-answer-input" placeholder="在此输入您的回答..." rows="2"></textarea>
+                        <button id="text-send-btn" class="text-send-btn" type="button" disabled>
+                            <i class="fa fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tips -->
+                <div id="interview-tips" class="hidden mt-3">
+                    <div class="bg-blue-50 border border-blue-100 rounded-lg px-4 py-2.5">
+                        <span id="interview-tips-text" class="text-xs text-blue-600">
+                            <strong>面试进行中：</strong>请对着麦克风回答问题，完成后按回车键结束当前回答。
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="w-full lg:w-1/3 space-y-4">
+            <!-- Camera Preview -->
+            <div class="card-section p-5">
+                <h3 class="text-sm font-semibold text-slate-800 mb-4 flex items-center">
+                    <i class="fa fa-video-camera mr-2 text-slate-400"></i>摄像头预览
+                </h3>
+                <div class="video-container mx-auto mb-4">
+                    <div class="video-placeholder">
+                        <i class="fa fa-video-camera"></i>
+                        <span>摄像头预览</span>
+                    </div>
+                    <video id="video-preview" autoplay muted playsinline class="w-full h-auto relative z-10"></video>
+                </div>
+                <div class="space-y-3">
+                    <div>
+                        <label for="camera-select" class="block text-xs font-medium text-slate-500 mb-1">摄像头</label>
+                        <select id="camera-select"
+                            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:border-slate-300">
+                            <option value="default">默认摄像头</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="mic-select" class="block text-xs font-medium text-slate-500 mb-1">麦克风</label>
+                        <select id="mic-select"
+                            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:border-slate-300">
+                            <option value="default">默认麦克风</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Session Status -->
+            <div class="card-section p-5">
+                <h3 class="text-sm font-semibold text-slate-800 mb-3 flex items-center">
+                    <i class="fa fa-info-circle mr-2 text-slate-400"></i>会话状态
+                </h3>
+                <div id="session-status" class="space-y-2">
+                    <div class="flex items-center">
+                        <span class="status-indicator status-ready"></span>
+                        <span class="text-xs text-slate-500">准备就绪</span>
+                    </div>
+                    <div id="session-id" class="text-xs text-slate-400 hidden"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // ==================== Toast ====================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+
+            let iconClass = 'fa-info-circle';
+            if (type === 'success') iconClass = 'fa-check-circle';
+            else if (type === 'error') iconClass = 'fa-exclamation-circle';
+
+            toast.innerHTML = `
+                <i class="fa ${iconClass} toast-icon"></i>
+                <span class="toast-message">${message}</span>
+            `;
+
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.add('show'), 10);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        const INTERVIEWER_AVATAR_URL = "{% static 'images/interviewer-avatar.png' %}";
+
+        // Mobile Drawer
+        (function () {
+            const btn = document.getElementById('mobileMenuBtn');
+            const overlay = document.getElementById('mobileDrawerOverlay');
+            const drawer = document.getElementById('mobileDrawer');
+            const closeBtn = document.getElementById('mobileDrawerClose');
+            if (!btn || !overlay || !drawer) return;
+            function openDrawer() {
+                overlay.classList.remove('hidden');
+                requestAnimationFrame(() => { overlay.style.opacity = '1'; drawer.style.transform = 'translateX(0)'; });
+            }
+            function closeDrawer() {
+                overlay.style.opacity = '0'; drawer.style.transform = 'translateX(-100%)';
+                setTimeout(() => overlay.classList.add('hidden'), 300);
+            }
+            btn.addEventListener('click', openDrawer);
+            if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
+            overlay.addEventListener('click', function (e) { if (e.target === overlay) closeDrawer(); });
+        })();
+
+        document.addEventListener('DOMContentLoaded', function () {
+            // ==================== TTS Global Variables ====================
+            let currentAudio = null;
+            let currentPlayingButton = null;
+
+            // ==================== Anti-duplicate Submission ====================
+            let isSubmitting = false;
+            let submitStartTime = 0;
+            const SUBMIT_TIMEOUT = 10000;
+
+            // ==================== DOM Elements ====================
+            const startInterviewBtn = document.getElementById('start-interview');
+            const endInterviewBtn = document.getElementById('end-interview');
+            
+
+            const startRecordingBtn = document.getElementById('start-recording');
+            const stopRecordingBtn = document.getElementById('stop-recording');
+            const recordingStatus = document.getElementById('recording-status');
+            const interviewStatus = document.getElementById('interview-status');
+            const recordingControls = document.getElementById('recording-controls');
+            const videoPreview = document.getElementById('video-preview');
+            const chatContainer = document.getElementById('chat-container');
+            const sessionStatus = document.getElementById('session-status');
+            const sessionIdElement = document.getElementById('session-id');
+            const interviewTips = document.getElementById('interview-tips');
+            const interviewTipsText = document.getElementById('interview-tips-text');
+            const inputModeArea = document.getElementById('input-mode-area');
+            const modeVoiceBtn = document.getElementById('mode-voice');
+            const modeTextBtn = document.getElementById('mode-text');
+            const textInputControls = document.getElementById('text-input-controls');
+            const textAnswerInput = document.getElementById('text-answer-input');
+            const textSendBtn = document.getElementById('text-send-btn');
+
+            let interviewSessionId = null;
+            let currentQuestion = null;
+            let isInterviewActive = false;
+            let isWaitingForAnswer = false;
+            let isRecordingForInterview = false;
+            let isUploadPaused = false;
+            let selectedInterviewType = '{{ position_type }}';
+            let inputMode = 'voice';
+
+            function getQuestionCollectionByType(type) {
+                if (type === 'backend') return 'java_backend_questions';
+                return 'web_frontend_questions';
+            }
+
+            function switchInputMode(mode) {
+                inputMode = mode;
+                modeVoiceBtn.classList.toggle('active', mode === 'voice');
+                modeTextBtn.classList.toggle('active', mode === 'text');
+
+                if (mode === 'voice') {
+                    recordingControls.classList.remove('hidden');
+                    textInputControls.classList.add('hidden');
+                    interviewTipsText.innerHTML = '<strong>面试进行中：</strong>请对着麦克风回答问题，完成后按回车键结束当前回答。';
+                    if (isInterviewActive && !isRecordingForInterview) {
+                        startRecordingForInterview();
+                    }
+                } else {
+                    recordingControls.classList.add('hidden');
+                    textInputControls.classList.remove('hidden');
+                    interviewTipsText.innerHTML = '<strong>面试进行中：</strong>请在下方输入框中输入您的回答，点击发送按钮或按 Ctrl+Enter 提交。';
+                    textAnswerInput.focus();
+                    if (isRecordingForInterview) {
+                        pauseRecordingChunks();
+                    }
+                }
+            }
+
+            async function submitTextAnswer() {
+                const answerText = textAnswerInput.value.trim();
+                if (!answerText || !interviewSessionId || !isInterviewActive) return;
+
+                if (isSubmitting) {
+                    console.log('正在提交中，忽略重复提交...');
+                    return;
+                }
+
+                isSubmitting = true;
+                submitStartTime = Date.now();
+                textSendBtn.disabled = true;
+                textAnswerInput.disabled = true;
+
+                try {
+                    addBotMessage('正在分析并提交答案，请稍候...');
+
+                    let textSummary = '';
+                    try {
+                        const analyzeResp = await fetch('{% url "analyze_text_answer" %}', {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRFToken': getCSRFToken(),
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                answer_text: answerText,
+                                question: currentQuestion || ''
+                            })
+                        });
+                        const analyzeData = await analyzeResp.json();
+                        if (analyzeData.success && analyzeData.text_summary) {
+                            textSummary = analyzeData.text_summary;
+                        }
+                    } catch (analyzeErr) {
+                        console.warn('文字分析请求失败，继续提交:', analyzeErr);
+                    }
+
+                    const response = await fetch('{% url "submit_interview_answer" %}', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': getCSRFToken(),
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            session_id: interviewSessionId,
+                            answer_text: answerText,
+                            audio_summary: textSummary,
+                            video_summary: ''
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        addUserMessage(answerText);
+                        textAnswerInput.value = '';
+                        updateTextSendBtnState();
+
+                        await checkInterviewStatus();
+
+                        if (isInterviewActive) {
+                            await getNextQuestion();
+                        }
+                    } else {
+                        console.error('提交文字答案失败:', data.error);
+                        addBotMessage('提交答案失败: ' + (data.error || '未知错误'));
+                    }
+                } catch (error) {
+                    console.error('提交文字答案失败:', error);
+                    addBotMessage('提交答案失败，请重试');
+                } finally {
+                    isSubmitting = false;
+                    submitStartTime = 0;
+                    textSendBtn.disabled = false;
+                    textAnswerInput.disabled = false;
+                    if (inputMode === 'text') {
+                        textAnswerInput.focus();
+                    }
+                }
+            }
+
+            function updateTextSendBtnState() {
+                textSendBtn.disabled = !textAnswerInput.value.trim() || isSubmitting;
+            }
+
+            
+
+            function getCSRFToken() {
+                return document.querySelector('[name=csrfmiddlewaretoken]').value;
+            }
+
+            let isRecording = false;
+            let currentSessionId = null;
+            let mediaStream = null;
+            let analysisInterval = null;
+            let audioRecorder = null;
+            let videoRecorder = null;
+            let audioChunks = [];
+            let videoChunks = [];
+            let audioStream = null;
+            let videoStream = null;
+            let chunkRecording = false;
+            let chunkRecorder = null;
+
+            getMediaDevices();
+            navigator.mediaDevices.addEventListener('devicechange', getMediaDevices);
+
+            // ==================== Interview Functions ====================
+
+            async function startInterview() {
+                try {
+                    if (!selectedInterviewType) {
+                        showToast('请先选择面试方向（前端/后端）', 'warning');
+                        return;
+                    }
+
+                    console.log('🚀 开始面试...');
+
+                    const requestBody = JSON.stringify({
+                        interview_type: selectedInterviewType,
+                        question_collection: getQuestionCollectionByType(selectedInterviewType)
+                    });
+
+                    const response = await fetch('{% url "start_interview" %}', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': getCSRFToken(),
+                            'Content-Type': 'application/json'
+                        },
+                        body: requestBody
+                    });
+
+                    console.log('📡 响应状态:', response.status);
+                    console.log('📡 响应头:', response.headers);
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+
+                    const data = await response.json();
+                    console.log('📡 面试响应:', data);
+
+                    if (data.success) {
+                        interviewSessionId = data.session_id;
+                        isInterviewActive = true;
+
+                        console.log('✅ 面试会话创建成功:', interviewSessionId);
+
+                        startInterviewBtn.classList.add('hidden');
+                        endInterviewBtn.classList.remove('hidden');
+                        interviewStatus.classList.remove('hidden');
+                        inputModeArea.classList.remove('hidden');
+                        interviewTips.classList.remove('hidden');
+
+                        if (inputMode === 'voice') {
+                            recordingControls.classList.remove('hidden');
+                            textInputControls.classList.add('hidden');
+                        } else {
+                            recordingControls.classList.add('hidden');
+                            textInputControls.classList.remove('hidden');
+                        }
+
+                        addBotMessage('面试已开始！请准备好回答我的问题。您可以选择语音或文字方式作答。');
+
+                        console.log('🎯 准备获取第一个问题...');
+                        await getNextQuestion();
+
+                        if (inputMode === 'voice') {
+                            console.log('🎙️ 准备录制...');
+                            await startRecordingForInterview();
+                        } else {
+                            console.log('⌨️ 文字输入模式，跳过录制');
+                            textAnswerInput.focus();
+                        }
+                    } else {
+                        console.error('❌ 面试创建失败:', data.error);
+                        showToast('开始面试失败: ' + (data.error || '未知错误'), 'error');
+                    }
+                } catch (error) {
+                    console.error('❌ 开始面试失败:', error);
+                    console.error('❌ 错误详情:', error.message);
+                    showToast('开始面试失败，请重试', 'error');
+                }
+            }
+
+            async function getNextQuestion() {
+                if (!interviewSessionId) {
+                    console.error('❌ interviewSessionId为空');
+                    return;
+                }
+
+                try {
+                    console.log('🎯 获取下一个问题...');
+                    console.log('📝 session_id:', interviewSessionId);
+
+                    const requestBody = JSON.stringify({
+                        session_id: interviewSessionId
+                    });
+                    console.log('📤 请求体:', requestBody);
+
+                    const response = await fetch('{% url "get_interview_question" %}', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': getCSRFToken(),
+                            'Content-Type': 'application/json'
+                        },
+                        body: requestBody
+                    });
+
+                    console.log('📡 响应状态:', response.status);
+                    const data = await response.json();
+                    console.log('📡 问题响应:', data);
+
+                    if (data.success) {
+                        currentQuestion = data.question;
+                        isWaitingForAnswer = true;
+
+                        console.log('✅ 获取问题成功:', currentQuestion);
+
+                        addBotMessage(currentQuestion, true, interviewSessionId);
+
+                        if (!data.should_continue) {
+                            console.log('🏁 面试结束');
+                            endInterview('agent');
+                            return;
+                        } else {
+                            if (inputMode === 'voice') {
+                                console.log('🎙️ 继续录制，等待用户按回车键提交答案...');
+                                await resumeRecordingChunks();
+                            } else {
+                                console.log('⌨️ 文字模式，等待用户输入答案...');
+                                textAnswerInput.value = '';
+                                textAnswerInput.disabled = false;
+                                textAnswerInput.focus();
+                                updateTextSendBtnState();
+                            }
+                        }
+                    } else {
+                        console.error('❌ 获取问题失败:', data.error);
+                        showToast('获取问题失败: ' + (data.error || '未知错误'), 'error');
+                    }
+                } catch (error) {
+                    console.error('❌ 获取问题失败:', error);
+                    showToast('获取问题失败，请重试', 'error');
+                }
+            }
+
+            async function submitAnswer(answerText, audioSummary = '', videoSummary = '') {
+                if (!interviewSessionId || !answerText.trim()) return;
+
+                try {
+                    const response = await fetch('{% url "submit_interview_answer" %}', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': getCSRFToken(),
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            session_id: interviewSessionId,
+                            answer_text: answerText,
+                            audio_summary: audioSummary,
+                            video_summary: videoSummary
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        addUserMessage(answerText);
+
+                        await checkInterviewStatus();
+
+                        if (isInterviewActive) {
+                            await getNextQuestion();
+                        }
+                    } else {
+                        showToast('提交答案失败: ' + (data.error || '未知错误'), 'error');
+                    }
+                } catch (error) {
+                    console.error('提交答案失败:', error);
+                    showToast('提交答案失败，请重试', 'error');
+                }
+            }
+
+            async function endInterview(endType = 'manual') {
+                if (!interviewSessionId) return;
+
+                try {
+                    if (isRecordingForInterview) {
+                        await stopRecordingForInterview();
+                    }
+
+                    isUploadPaused = false;
+
+                    const response = await fetch('{% url "end_interview" %}', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': getCSRFToken(),
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            session_id: interviewSessionId,
+                            end_type: endType
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        addBotMessage('面试已结束！感谢您的参与。');
+
+                        interviewSessionId = null;
+                        currentQuestion = null;
+                        isInterviewActive = false;
+                        isWaitingForAnswer = false;
+                        isRecordingForInterview = false;
+
+                        startInterviewBtn.classList.remove('hidden');
+                        endInterviewBtn.classList.add('hidden');
+                        interviewStatus.classList.add('hidden');
+                        recordingControls.classList.add('hidden');
+                        textInputControls.classList.add('hidden');
+                        inputModeArea.classList.add('hidden');
+                        interviewTips.classList.add('hidden');
+
+                        if (data.summary) {
+                            addBotMessage('报告已生成，移步至历史记录阅览', false);
+                            setTimeout(() => {
+                                const historyLink = document.createElement('div');
+                                historyLink.innerHTML = `
+                                    <div class="mt-2">
+                                        <a href="{% url 'interview_history' %}" class="inline-flex items-center px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm rounded-lg transition-colors">
+                                            <i class="fa fa-history mr-2"></i>查看历史记录
+                                        </a>
+                                    </div>
+                                `;
+                                const lastMessage = document.querySelector('.chat-messages .chat-bot:last-child');
+                                if (lastMessage) {
+                                    lastMessage.appendChild(historyLink);
+                                }
+                            }, 500);
+                        }
+                    } else {
+                        showToast('结束面试失败: ' + (data.error || '未知错误'), 'error');
+                    }
+                } catch (error) {
+                    console.error('结束面试失败:', error);
+                    showToast('结束面试失败，请重试', 'error');
+                }
+            }
+
+            async function checkInterviewStatus() {
+                if (!interviewSessionId) return;
+
+                try {
+                    const response = await fetch('{% url "get_interview_status" %}', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': getCSRFToken(),
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            session_id: interviewSessionId
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        console.log('📊 面试状态:', {
+                            round: data.round,
+                            should_continue: data.should_continue,
+                            waiting_for_answer: data.waiting_for_answer,
+                            current_question: data.current_question
+                        });
+
+                        if (!data.should_continue) {
+                            console.log('🏁 TalentScope面试官判断面试应该结束');
+                            endInterview('agent');
+                        }
+                    }
+                } catch (error) {
+                    console.error('检查面试状态失败:', error);
+                }
+            }
+
+            async function startRecordingForInterview() {
+                if (!isInterviewActive) return;
+
+                try {
+                    if (isRecordingForInterview) {
+                        console.log('录制已在进行中，跳过重新启动');
+                        return;
+                    }
+
+                    isRecordingForInterview = true;
+
+                    mediaStream = await getMediaStream();
+                    if (!mediaStream) {
+                        throw new Error('无法获取媒体流');
+                    }
+
+                    const response = await fetch('{% url "start_recording" %}', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': getCSRFToken(),
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            session_id: interviewSessionId
+                        })
+                    });
+
+                    const data = await response.json();
+                    console.log('开始面试录制响应:', data);
+
+                    if (data.success) {
+                        currentSessionId = interviewSessionId;
+                        isRecording = true;
+
+                        recordingStatus.classList.remove('hidden');
+
+                        startFrontendRecording();
+
+                        startAnalysisPolling();
+                    } else {
+                        throw new Error(data.error || '开始录制失败');
+                    }
+
+                } catch (error) {
+                    console.error('开始面试录制失败:', error);
+                    isRecordingForInterview = false;
+                    showToast('开始录制失败，请重试', 'error');
+                }
+            }
+
+            async function submitCurrentAnswer() {
+                if (!isRecordingForInterview || !interviewSessionId) return;
+
+                if (isSubmitting) {
+                    console.log('⏳ 正在提交中，忽略重复提交...');
+                    return;
+                }
+
+                if (submitStartTime > 0 && Date.now() - submitStartTime > SUBMIT_TIMEOUT) {
+                    console.log('⏰ 提交超时，重置状态...');
+                    isSubmitting = false;
+                    submitStartTime = 0;
+                }
+
+                isSubmitting = true;
+                submitStartTime = Date.now();
+
+                try {
+                    console.log('🎯 提交当前答案...');
+
+                    addBotMessage('正在提交答案，请稍候...');
+
+                    const recordingStatus = document.getElementById('recording-status');
+                    if (recordingStatus) {
+                        recordingStatus.innerHTML = '<span class="status-indicator status-processing"></span><span class="text-xs text-slate-500">正在提交答案...</span>';
+                    }
+
+                    await pauseRecordingChunks();
+                    console.log('⏸️ 暂停录制块，保持摄像头显示...');
+
+                    await new Promise(resolve => setTimeout(resolve, 2500));
+
+                    const analyzeResponse = await fetch('{% url "pause_and_analyze" %}', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': getCSRFToken(),
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            session_id: interviewSessionId
+                        })
+                    });
+
+                    const analyzeData = await analyzeResponse.json();
+
+                    if (analyzeData.success) {
+                        console.log('✅ 媒体分析完成:', analyzeData);
+
+                        const response = await fetch('{% url "submit_interview_answer" %}', {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRFToken': getCSRFToken(),
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                session_id: interviewSessionId,
+                                answer_text: analyzeData.answer_text,
+                                audio_summary: analyzeData.audio_summary,
+                                video_summary: analyzeData.video_summary
+                            })
+                        });
+
+                        const data = await response.json();
+
+                        if (data.success) {
+                            if (analyzeData.answer_text && analyzeData.answer_text !== '用户已回答当前问题' && analyzeData.answer_text !== '用户已回答') {
+                                addUserMessage(analyzeData.answer_text);
+                            }
+
+                            await checkInterviewStatus();
+
+                            if (isInterviewActive) {
+                                await getNextQuestion();
+                                if (inputMode === 'voice') {
+                                    const recordingStatus = document.getElementById('recording-status');
+                                    if (recordingStatus) {
+                                        recordingStatus.innerHTML = '<span class="status-indicator status-recording"></span><span class="text-xs text-slate-500">录制中，按回车键结束回答...</span>';
+                                    }
+                                }
+                            }
+                        } else {
+                            console.error('提交答案失败:', data.error);
+                            addBotMessage('提交答案失败，请重试');
+                            await resumeRecordingChunks();
+                        }
+                    } else {
+                        console.error('媒体分析失败:', analyzeData.error);
+                        addBotMessage('媒体分析失败，请重试');
+                        await resumeRecordingChunks();
+                    }
+
+                } catch (error) {
+                    console.error('提交答案失败:', error);
+                    addBotMessage('提交答案失败，请重试');
+                    await resumeRecordingChunks();
+                } finally {
+                    isSubmitting = false;
+                    submitStartTime = 0;
+                    console.log('✅ 提交状态已重置');
+                }
+            }
+
+            async function pauseRecordingChunks() {
+                console.log('⏸️ 暂停录制块...');
+                isRecording = false;
+                if (audioRecorder) {
+                    if (audioRecorder.state === 'recording') {
+                        try { audioRecorder.stop(); } catch (e) { console.warn('停止音频录制器时出错:', e); }
+                    }
+                }
+                stopChunkedVideoRecording();
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                audioRecorder = null;
+                chunkRecorder = null;
+            }
+
+            async function resumeRecordingChunks() {
+                console.log('▶️ 恢复录制块...');
+                isRecording = true;
+                if (audioStream && audioStream.getAudioTracks().length > 0) {
+                    startAudioChunkRecording();
+                }
+                if (videoStream && videoStream.getVideoTracks().length > 0) {
+                    startChunkedVideoRecording();
+                }
+            }
+
+            async function stopRecordingForInterview() {
+                if (!isRecordingForInterview) return;
+                try {
+                    isRecordingForInterview = false;
+                    isRecording = false;
+                    if (audioRecorder && audioRecorder.state !== 'inactive') {
+                        audioRecorder.stop();
+                        audioRecorder = null;
+                    }
+                    stopChunkedVideoRecording();
+                    if (mediaStream) {
+                        mediaStream.getTracks().forEach(track => track.stop());
+                        mediaStream = null;
+                    }
+                    audioStream = null;
+                    videoStream = null;
+                    stopAnalysisPolling();
+                    recordingStatus.classList.add('hidden');
+                    addBotMessage('回答已提交，正在分析...');
+                } catch (error) {
+                    console.error('停止面试录制失败:', error);
+                }
+            }
+
+            function addUserMessage(message) {
+                const messageElement = document.createElement('div');
+                messageElement.className = 'flex mb-4 justify-end';
+                messageElement.innerHTML = `
+                    <div class="chat-message chat-user px-4 py-3">
+                        <p>${message}</p>
+                    </div>
+                    <div class="w-8 h-8 rounded-lg bg-slate-300 flex items-center justify-center text-slate-600 ml-3 flex-shrink-0 text-xs">
+                        <i class="fa fa-user"></i>
+                    </div>
+                `;
+                chatContainer.appendChild(messageElement);
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+            }
+
+            async function getMediaDevices() {
+                try {
+                    const devices = await navigator.mediaDevices.enumerateDevices();
+                    const cameras = devices.filter(device => device.kind === 'videoinput');
+                    const mics = devices.filter(device => device.kind === 'audioinput');
+
+                    const cameraSelect = document.getElementById('camera-select');
+                    const micSelect = document.getElementById('mic-select');
+
+                    cameraSelect.innerHTML = '<option value="default">默认摄像头</option>';
+                    micSelect.innerHTML = '<option value="default">默认麦克风</option>';
+
+                    cameras.forEach(camera => {
+                        const option = document.createElement('option');
+                        option.value = camera.deviceId;
+                        option.textContent = camera.label || `摄像头 ${cameraSelect.options.length}`;
+                        cameraSelect.appendChild(option);
+                    });
+
+                    mics.forEach(mic => {
+                        const option = document.createElement('option');
+                        option.value = mic.deviceId;
+                        option.textContent = mic.label || `麦克风 ${micSelect.options.length}`;
+                        micSelect.appendChild(option);
+                    });
+
+                    const savedCamera = localStorage.getItem('selectedCamera');
+                    const savedMic = localStorage.getItem('selectedMic');
+
+                    if (savedCamera) cameraSelect.value = savedCamera;
+                    if (savedMic) micSelect.value = savedMic;
+
+                    cameraSelect.addEventListener('change', () => {
+                        localStorage.setItem('selectedCamera', cameraSelect.value);
+                    });
+                    micSelect.addEventListener('change', () => {
+                        localStorage.setItem('selectedMic', micSelect.value);
+                    });
+
+                } catch (error) {
+                    console.error('获取设备列表失败:', error);
+                }
+            }
+
+            async function getMediaStream() {
+                try {
+                    const cameraSelect = document.getElementById('camera-select');
+                    const micSelect = document.getElementById('mic-select');
+
+                    const videoConstraints = cameraSelect.value === 'default' ?
+                        { facingMode: 'user' } : { deviceId: { exact: cameraSelect.value } };
+
+                    const audioConstraints = micSelect.value === 'default' ?
+                        {
+                            echoCancellation: true,
+                            noiseSuppression: true,
+                            autoGainControl: true,
+                            sampleRate: 44100,
+                            channelCount: 1
+                        } : {
+                            deviceId: { exact: micSelect.value },
+                            echoCancellation: true,
+                            noiseSuppression: true,
+                            autoGainControl: true,
+                            sampleRate: 44100,
+                            channelCount: 1
+                        };
+
+                    mediaStream = await navigator.mediaDevices.getUserMedia({
+                        video: videoConstraints,
+                        audio: audioConstraints
+                    });
+                    videoPreview.srcObject = mediaStream;
+                    return mediaStream;
+                } catch (error) {
+                    console.error('获取媒体流失败:', error);
+                    showToast('无法访问摄像头或麦克风，请确保已授予权限。', 'error');
+                    return null;
+                }
+            }
+
+            // ==================== Event Listeners ====================
+
+            startInterviewBtn.addEventListener('click', startInterview);
+            endInterviewBtn.addEventListener('click', endInterview);
+
+            modeVoiceBtn.addEventListener('click', function () {
+                switchInputMode('voice');
+            });
+            modeTextBtn.addEventListener('click', function () {
+                switchInputMode('text');
+            });
+
+            textAnswerInput.addEventListener('input', function () {
+                this.style.height = 'auto';
+                this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+                updateTextSendBtnState();
+            });
+            textAnswerInput.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter' && event.ctrlKey && !isSubmitting) {
+                    event.preventDefault();
+                    submitTextAnswer();
+                }
+            });
+
+            textSendBtn.addEventListener('click', function () {
+                if (!isSubmitting) {
+                    submitTextAnswer();
+                }
+            });
+
+            document.addEventListener('keypress', function (event) {
+                if (event.target === textAnswerInput) return;
+                if (event.key === 'Enter' && inputMode === 'voice' && isRecordingForInterview && !isSubmitting) {
+                    event.preventDefault();
+                    submitCurrentAnswer();
+                } else if (event.key === 'Enter' && isSubmitting) {
+                    event.preventDefault();
+                }
+            });
+
+            document.addEventListener('keydown', function (event) {
+                if (event.target === textAnswerInput) return;
+                if (event.key === 'Enter' && inputMode === 'voice' && isRecordingForInterview && !isSubmitting) {
+                    event.preventDefault();
+                    submitCurrentAnswer();
+                } else if (event.key === 'Enter' && isSubmitting) {
+                    event.preventDefault();
+                }
+            });
+
+            startRecordingBtn.addEventListener('click', async function () {
+                if (isRecording) return;
+
+                mediaStream = await getMediaStream();
+                if (!mediaStream) return;
+
+                try {
+                    const response = await fetch('{% url "start_recording" %}', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': getCSRFToken(),
+                            'Content-Type': 'application/json'
+                        }
+                    });
+
+                    const data = await response.json();
+                    console.log('开始录制响应:', data);
+
+                    if (data.success) {
+                        currentSessionId = data.session_id;
+                        isRecording = true;
+
+                        startRecordingBtn.classList.add('hidden');
+                        stopRecordingBtn.classList.remove('hidden');
+                        recordingStatus.classList.remove('hidden');
+                        sessionIdElement.textContent = `会话ID: ${currentSessionId}`;
+                        sessionIdElement.classList.remove('hidden');
+
+                        updateSessionStatus('recording');
+
+                        startFrontendRecording();
+
+                        startAnalysisPolling();
+
+                        addBotMessage('录制已开始，请开始您的面试回答...');
+                    } else {
+                        showToast('开始录制失败: ' + (data.error || '未知错误'), 'error');
+                    }
+                } catch (error) {
+                    console.error('开始录制失败:', error);
+                    showToast('开始录制失败，请重试', 'error');
+                }
+            });
+
+            function startFrontendRecording() {
+                try {
+                    const audioTracks = mediaStream.getAudioTracks();
+                    const videoTracks = mediaStream.getVideoTracks();
+
+                    console.log(`音频轨道数量: ${audioTracks.length}`);
+                    console.log(`视频轨道数量: ${videoTracks.length}`);
+
+                    audioStream = new MediaStream(audioTracks);
+                    videoStream = new MediaStream(videoTracks);
+
+                    const videoOptions = {
+                        mimeType: 'video/webm;codecs=vp9,opus',
+                        videoBitsPerSecond: 2500000,
+                        audioBitsPerSecond: 128000
+                    };
+
+                    const audioOptions = {
+                        mimeType: 'audio/webm;codecs=opus',
+                        audioBitsPerSecond: 128000
+                    };
+
+                    if (!MediaRecorder.isTypeSupported(videoOptions.mimeType)) {
+                        videoOptions.mimeType = 'video/mp4';
+                    }
+                    if (!MediaRecorder.isTypeSupported(audioOptions.mimeType)) {
+                        audioOptions.mimeType = 'audio/webm';
+                    }
+
+                    console.log('🎤 支持的音频格式:');
+                    console.log('- audio/webm;codecs=opus:', MediaRecorder.isTypeSupported('audio/webm;codecs=opus'));
+                    console.log('- audio/webm:', MediaRecorder.isTypeSupported('audio/webm'));
+                    console.log('- audio/mp4:', MediaRecorder.isTypeSupported('audio/mp4'));
+                    console.log('- audio/wav:', MediaRecorder.isTypeSupported('audio/wav'));
+
+                    console.log('开始分块录制...');
+
+                    if (audioStream.getAudioTracks().length > 0) {
+                        console.log('🎤 音频轨道信息:', audioStream.getAudioTracks()[0].getSettings());
+                        startAudioChunkRecording();
+                    } else {
+                        console.warn('没有音频轨道，跳过音频录制');
+                    }
+
+                    if (videoStream.getVideoTracks().length > 0) {
+                        startChunkedVideoRecording();
+                    } else {
+                        console.warn('没有视频轨道，跳过视频录制');
+                    }
+
+                } catch (error) {
+                    console.error('前端录制失败:', error);
+                    showToast('前端录制失败: ' + error.message, 'error');
+                }
+            }
+
+            function startAudioChunkRecording() {
+                if (!isRecording || !audioStream) {
+                    console.log('录制条件不满足，跳过音频录制块');
+                    return;
+                }
+
+                if (audioRecorder) {
+                    if (audioRecorder.state === 'recording') {
+                        console.log('音频录制器仍在运行，强制停止');
+                        try {
+                            audioRecorder.stop();
+                        } catch (e) {
+                            console.warn('停止音频录制器时出错:', e);
+                        }
+                    }
+                    audioRecorder = null;
+                }
+
+                setTimeout(() => {
+                    if (!isRecording) return;
+
+                    console.log('开始新的音频录制块...');
+                    audioChunks = [];
+
+                    const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+                        ? 'audio/webm;codecs=opus'
+                        : 'audio/webm';
+
+                    try {
+                        audioRecorder = new MediaRecorder(audioStream, {
+                            mimeType: mimeType,
+                            audioBitsPerSecond: 128000
+                        });
+
+                        audioRecorder.ondataavailable = function (event) {
+                            console.log(`音频数据可用: ${event.data.size} bytes`);
+                            if (event.data.size > 0) {
+                                console.log(`音频块大小: ${event.data.size} bytes`);
+                                sendMediaChunk(event.data, 'audio');
+                            } else {
+                                console.log(`音频块为空，已丢弃`);
+                            }
+                        };
+
+                        audioRecorder.onstart = function () {
+                            console.log('🎤 音频录制已开始');
+                        };
+
+                        audioRecorder.onstop = function () {
+                            console.log('🎤 音频录制已停止');
+                        };
+
+                        audioRecorder.onerror = function (event) {
+                            console.error('🎤 音频录制错误:', event.error);
+                        };
+
+                        audioRecorder.onstart = function () {
+                            console.log('音频录制块已开始');
+                        };
+
+                        audioRecorder.onstop = function () {
+                            console.log('音频录制块已停止');
+                            if (isRecording) {
+                                setTimeout(() => {
+                                    if (isRecording) {
+                                        startAudioChunkRecording();
+                                    }
+                                }, 1000);
+                            }
+                        };
+
+                        audioRecorder.onerror = function (event) {
+                            console.error('音频录制错误:', event);
+                            audioRecorder = null;
+                            if (isRecording) {
+                                setTimeout(() => {
+                                    if (isRecording) {
+                                        startAudioChunkRecording();
+                                    }
+                                }, 1000);
+                            }
+                        };
+
+                        audioRecorder.start();
+
+                    } catch (error) {
+                        console.error('创建音频录制器失败:', error);
+                        audioRecorder = null;
+                        if (isRecording) {
+                            setTimeout(() => {
+                                if (isRecording) {
+                                    startAudioChunkRecording();
+                                }
+                            }, 1000);
+                        }
+                    }
+                }, 200);
+            }
+
+            function startChunkedVideoRecording() {
+                if (!videoStream) return;
+                isRecording = true;
+                recordNextVideoChunk();
+            }
+
+            function recordNextVideoChunk() {
+                if (!isRecording || !videoStream) return;
+                chunkRecording = true;
+                let mimeType = '';
+                if (MediaRecorder.isTypeSupported('video/mp4')) {
+                    mimeType = 'video/mp4';
+                } else if (MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')) {
+                    mimeType = 'video/webm;codecs=vp9,opus';
+                } else {
+                    mimeType = 'video/webm';
+                }
+                let videoTrack = videoStream.getVideoTracks()[0];
+                let constraints = videoTrack.getSettings ? videoTrack.getSettings() : {};
+                let width = constraints.width;
+                let height = constraints.height;
+                let frameRate = constraints.frameRate || 20;
+                chunkRecorder = new MediaRecorder(videoStream, {
+                    mimeType: mimeType,
+                    videoBitsPerSecond: 2500000,
+                    audioBitsPerSecond: 128000
+                });
+                chunkRecorder.ondataavailable = function (event) {
+                    if (event.data.size > 0) {
+                        sendMediaChunk(event.data, 'video');
+                    }
+                    chunkRecording = false;
+                    if (isRecording) {
+                        setTimeout(recordNextVideoChunk, 0);
+                    }
+                };
+                chunkRecorder.onstart = function () { };
+                chunkRecorder.onstop = function () { };
+                chunkRecorder.onerror = function (event) {
+                    console.error('视频录制错误:', event);
+                };
+                chunkRecorder.start();
+                setTimeout(() => {
+                    if (chunkRecorder && chunkRecorder.state === 'recording') {
+                        chunkRecorder.stop();
+                    }
+                }, 5000);
+            }
+
+            function stopChunkedVideoRecording() {
+                isRecording = false;
+                if (chunkRecorder && chunkRecorder.state === 'recording') {
+                    chunkRecorder.stop();
+                }
+            }
+
+            async function sendMediaChunk(blob, type) {
+                return new Promise(async (resolve) => {
+                    const sessionId = isInterviewActive ? interviewSessionId : currentSessionId;
+                    if (!sessionId) {
+                        console.warn(`没有有效的会话ID，跳过${type}数据块发送`);
+                        resolve();
+                        return;
+                    }
+
+                    if (isUploadPaused && !isRecording) {
+                        console.log(`上传已暂停，跳过${type}数据块发送`);
+                        resolve();
+                        return;
+                    }
+
+                    try {
+                        if (!blob || blob.size === 0) {
+                            console.warn(`${type}数据块为空，跳过发送`);
+                            resolve();
+                            return;
+                        }
+                        const formData = new FormData();
+                        formData.append('chunk', blob);
+                        formData.append('session_id', sessionId);
+                        formData.append('type', type);
+                        formData.append('timestamp', Date.now());
+                        const response = await fetch('{% url "upload_media_chunk" %}', {
+                            method: 'POST',
+                            headers: { 'X-CSRFToken': getCSRFToken() },
+                            body: formData
+                        });
+
+                        if (!response.ok) {
+                            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                        }
+
+                        const data = await response.json();
+                        console.log(`${type}数据块处理结果:`, data);
+
+                        if (data.success) {
+                            console.log(`${type}数据块发送成功:`, data.file_path);
+                            console.log(`分析结果数据:`, data.analysis_result);
+
+                            if (data.analysis_result) {
+                                console.log(`处理分析结果:`, data.analysis_result);
+                                handleAnalysisResult(data.analysis_result);
+                            } else {
+                                console.log(`没有分析结果数据`);
+                            }
+                        } else {
+                            console.log(`${type}数据块处理失败:`, data.message || data.error);
+                        }
+                        resolve();
+                    } catch (error) {
+                        console.error(`发送${type}数据块失败:`, error);
+                        resolve();
+                    }
+                });
+            }
+
+            function handleAnalysisResult(analysisResult) {
+                console.log(`处理分析结果函数被调用:`, analysisResult);
+
+                if (isInterviewActive) {
+                    console.log('面试模式下静默处理分析结果');
+                    return;
+                }
+
+                if (analysisResult.error) {
+                    addBotMessage(`${analysisResult.type}分析失败: ${analysisResult.error}`);
+                    return;
+                }
+
+                if (analysisResult.type === 'audio' && analysisResult.audio_analysis) {
+                    const audioAnalysis = analysisResult.audio_analysis;
+                    let message = '音频分析结果:\n';
+
+                    if (audioAnalysis.transcript) {
+                        message += `转录: ${audioAnalysis.transcript}\n`;
+                    }
+
+                    if (audioAnalysis.audio_analysis) {
+                        const analysis = audioAnalysis.audio_analysis;
+                        if (analysis.语速) message += `语速: ${analysis.语速}\n`;
+                        if (analysis.语调) message += `语调: ${analysis.语调}\n`;
+                        if (analysis.情绪状态) message += `情绪: ${analysis.情绪状态}\n`;
+                    }
+
+                    addBotMessage(message);
+                }
+
+                if (analysisResult.type === 'video' && analysisResult.video_analysis) {
+                    console.log(`处理视频分析结果:`, analysisResult.video_analysis);
+                    const videoAnalysis = analysisResult.video_analysis;
+                    let message = '视频分析结果:\n';
+
+                    if (videoAnalysis.video_analysis) {
+                        console.log(`视频分析内容:`, videoAnalysis.video_analysis);
+                        if (typeof videoAnalysis.video_analysis === 'string') {
+                            message += videoAnalysis.video_analysis;
+                        } else {
+                            const analysis = videoAnalysis.video_analysis;
+                            if (analysis.表情) message += `表情: ${analysis.表情}\n`;
+                            if (analysis.动作) message += `动作: ${analysis.动作}\n`;
+                            if (analysis.注意力) message += `注意力: ${analysis.注意力}\n`;
+                        }
+                    }
+
+                    console.log(`最终消息:`, message);
+                    addBotMessage(message);
+                }
+            }
+
+            stopRecordingBtn.addEventListener('click', async function () {
+                if (!isRecording || !currentSessionId) return;
+
+                try {
+                    console.log('开始停止录制...');
+
+                    isRecording = false;
+
+                    if (audioRecorder && audioRecorder.state !== 'inactive') {
+                        console.log('停止音频录制器...');
+                        audioRecorder.stop();
+                        audioRecorder = null;
+                    }
+                    if (videoRecorder && videoRecorder.state !== 'inactive') {
+                        console.log('停止视频录制器...');
+                        videoRecorder.stop();
+                        videoRecorder = null;
+                    }
+
+                    if (mediaStream) {
+                        console.log('停止媒体流...');
+                        mediaStream.getTracks().forEach(track => track.stop());
+                        mediaStream = null;
+                    }
+
+                    audioStream = null;
+                    videoStream = null;
+
+                    console.log('停止录制，会话ID:', currentSessionId);
+
+                    const response = await fetch('{% url "stop_recording" %}', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': getCSRFToken(),
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            session_id: currentSessionId
+                        })
+                    });
+
+                    const data = await response.json();
+                    console.log('停止录制响应:', data);
+
+                    if (data.success) {
+                        stopAnalysisPolling();
+
+                        startRecordingBtn.classList.remove('hidden');
+                        stopRecordingBtn.classList.add('hidden');
+                        recordingStatus.classList.add('hidden');
+                        updateSessionStatus('ready');
+
+                        if (data.audio_summary) {
+                            addBotMessage('语音分析: ' + data.audio_summary);
+                        }
+                        if (data.video_summary) {
+                            addBotMessage('视频分析: ' + data.video_summary);
+                        }
+
+                        addBotMessage('录制已结束，分析完成！');
+
+                        if (isInterviewActive && isWaitingForAnswer) {
+                            let answerText = "我已完成回答。";
+                            let audioSummary = "";
+                            let videoSummary = "";
+
+                            if (data.audio_summary) {
+                                audioSummary = data.audio_summary;
+                            }
+                            if (data.video_summary) {
+                                videoSummary = data.video_summary;
+                            }
+
+                            await submitAnswer(answerText, audioSummary, videoSummary);
+                        }
+
+                        currentSessionId = null;
+                        sessionIdElement.classList.add('hidden');
+                    } else {
+                        showToast('停止录制失败: ' + (data.error || '未知错误'), 'error');
+                    }
+                } catch (error) {
+                    console.error('停止录制失败:', error);
+                    showToast('停止录制失败，请重试', 'error');
+                }
+            });
+
+            function startAnalysisPolling() {
+                analysisInterval = setInterval(async () => {
+                    if (!currentSessionId || !isRecording) return;
+
+                    try {
+                        const response = await fetch('{% url "get_analysis_results" %}', {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRFToken': getCSRFToken(),
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                session_id: currentSessionId
+                            })
+                        });
+
+                        const data = await response.json();
+
+                        if (data.analysis_complete) {
+                            console.log('✅ 媒体分析完成信号收到');
+                            updateAnalysisResults(data);
+                            stopAnalysisPolling();
+                        } else if (data.audio_ready || data.video_ready) {
+                            console.log('📊 部分分析完成:', { audio_ready: data.audio_ready, video_ready: data.video_ready });
+                            updateAnalysisResults(data);
+                        }
+                    } catch (error) {
+                        console.error('获取分析结果失败:', error);
+                    }
+                }, 1000);
+            }
+
+            function stopAnalysisPolling() {
+                if (analysisInterval) {
+                    clearInterval(analysisInterval);
+                    analysisInterval = null;
+                }
+            }
+
+            function updateSessionStatus(status) {
+                const statusElement = sessionStatus.querySelector('.status-indicator');
+                const textElement = sessionStatus.querySelector('span:last-child');
+
+                statusElement.className = 'status-indicator';
+
+                switch (status) {
+                    case 'recording':
+                        statusElement.classList.add('status-recording');
+                        textElement.textContent = '录制中...';
+                        break;
+                    case 'processing':
+                        statusElement.classList.add('status-processing');
+                        textElement.textContent = '分析中...';
+                        break;
+                    case 'ready':
+                    default:
+                        statusElement.classList.add('status-ready');
+                        textElement.textContent = '准备就绪';
+                        break;
+                }
+            }
+
+            function addBotMessage(message, enableTTS = false, sessionId = null) {
+                const messageElement = document.createElement('div');
+                messageElement.className = 'flex mb-4';
+
+                let messageContent = `<p>${message}</p>`;
+
+                if (enableTTS && sessionId) {
+                    messageContent = `
+                        <div class="flex items-center justify-between">
+                            <p class="flex-grow">${message}</p>
+                            <div class="ml-3">
+                                <button class="tts-play-btn w-8 h-8 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors flex items-center justify-center" 
+                                        onclick="playTTS('${message.replace(/'/g, "\\'")}', '${sessionId}', this)">
+                                    <i class="fa fa-volume-up text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                messageElement.innerHTML = `
+                    <img src="${INTERVIEWER_AVATAR_URL}" alt="面试官" class="w-9 h-9 rounded-full object-cover mr-3 flex-shrink-0 ring-2 ring-slate-100">
+                    <div class="chat-message chat-bot px-4 py-3">
+                        ${messageContent}
+                    </div>
+                `;
+                chatContainer.appendChild(messageElement);
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+
+                if (enableTTS && sessionId) {
+                    generateAndPlayTTS(message, sessionId, messageElement);
+                }
+            }
+
+            // ==================== TTS Functions ====================
+
+            async function generateAndPlayTTS(text, sessionId, messageElement) {
+                try {
+                    console.log('🎵 开始生成TTS语音:', text.substring(0, 50) + '...');
+
+                    const buttonContainer = messageElement.querySelector('.ml-3');
+                    if (buttonContainer) {
+                        buttonContainer.innerHTML = `
+                            <button class="tts-play-btn w-8 h-8 bg-slate-400 text-white rounded-lg transition-colors flex items-center justify-center" disabled>
+                                <i class="fa fa-spinner fa-spin text-xs"></i>
+                            </button>
+                        `;
+                    }
+
+                    const response = await fetch('{% url "generate_tts" %}', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': getCSRFToken(),
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            text: text,
+                            session_id: sessionId
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        console.log('✅ TTS生成成功:', data.audio_url);
+                        console.log('🎵 音频路径:', data.audio_path);
+
+                        if (buttonContainer) {
+                            buttonContainer.innerHTML = `
+                                <button class="tts-play-btn w-8 h-8 bg-rose-500 hover:bg-rose-600 text-white rounded-lg transition-colors flex items-center justify-center" 
+                                        onclick="stopCurrentAudio(); return false;">
+                                    <i class="fa fa-pause text-xs"></i>
+                                </button>
+                            `;
+                        }
+
+                        playTTSImmediately(data.audio_url, buttonContainer);
+
+                    } else {
+                        console.error('❌ TTS生成失败:', data.error);
+
+                        if (buttonContainer) {
+                            buttonContainer.innerHTML = `
+                                <button class="tts-play-btn w-8 h-8 bg-rose-100 text-rose-500 rounded-lg transition-colors flex items-center justify-center" disabled>
+                                    <i class="fa fa-exclamation-triangle text-xs"></i>
+                                </button>
+                            `;
+                        }
+                    }
+                } catch (error) {
+                    console.error('❌ TTS生成异常:', error);
+
+                    const buttonContainer = messageElement.querySelector('.ml-3');
+                    if (buttonContainer) {
+                        buttonContainer.innerHTML = `
+                            <button class="tts-play-btn w-8 h-8 bg-rose-100 text-rose-500 rounded-lg transition-colors flex items-center justify-center" disabled>
+                                <i class="fa fa-exclamation-triangle text-xs"></i>
+                            </button>
+                        `;
+                    }
+                }
+            }
+
+            async function playTTS(text, sessionId, buttonElement) {
+                try {
+                    if (currentAudio) {
+                        currentAudio.pause();
+                        currentAudio = null;
+                        if (currentPlayingButton) {
+                            currentPlayingButton.innerHTML = '<i class="fa fa-volume-up text-xs"></i>';
+                            currentPlayingButton.classList.remove('bg-rose-500', 'hover:bg-rose-600');
+                            currentPlayingButton.classList.add('bg-slate-700', 'hover:bg-slate-600');
+                        }
+                    }
+
+                    if (currentPlayingButton === buttonElement) {
+                        currentPlayingButton = null;
+                        return;
+                    }
+
+                    buttonElement.innerHTML = '<i class="fa fa-spinner fa-spin text-xs"></i>';
+                    buttonElement.disabled = true;
+
+                    const response = await fetch('{% url "generate_tts" %}', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': getCSRFToken(),
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            text: text,
+                            session_id: sessionId
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        console.log('✅ 开始播放音频:', data.audio_url);
+
+                        currentAudio = new Audio(data.audio_url);
+                        currentPlayingButton = buttonElement;
+
+                        buttonElement.innerHTML = '<i class="fa fa-pause text-xs"></i>';
+                        buttonElement.classList.remove('bg-slate-700', 'hover:bg-slate-600');
+                        buttonElement.classList.add('bg-rose-500', 'hover:bg-rose-600');
+                        buttonElement.disabled = false;
+
+                        currentAudio.play();
+
+                        currentAudio.addEventListener('ended', () => {
+                            console.log('🎵 音频播放结束');
+                            buttonElement.innerHTML = '<i class="fa fa-volume-up text-xs"></i>';
+                            buttonElement.classList.remove('bg-rose-500', 'hover:bg-rose-600');
+                            buttonElement.classList.add('bg-slate-700', 'hover:bg-slate-600');
+                            currentAudio = null;
+                            currentPlayingButton = null;
+                        });
+
+                        currentAudio.addEventListener('error', (error) => {
+                            console.error('❌ 音频播放错误:', error);
+                            buttonElement.innerHTML = '<i class="fa fa-volume-up text-xs"></i>';
+                            buttonElement.classList.remove('bg-rose-500', 'hover:bg-rose-600');
+                            buttonElement.classList.add('bg-slate-700', 'hover:bg-slate-600');
+                            buttonElement.disabled = false;
+                            currentAudio = null;
+                            currentPlayingButton = null;
+                        });
+
+                    } else {
+                        console.error('❌ TTS生成失败:', data.error);
+                        buttonElement.innerHTML = '<i class="fa fa-volume-up text-xs"></i>';
+                        buttonElement.disabled = false;
+                    }
+                } catch (error) {
+                    console.error('❌ 播放TTS异常:', error);
+                    buttonElement.innerHTML = '<i class="fa fa-volume-up text-xs"></i>';
+                    buttonElement.disabled = false;
+                }
+            }
+
+            function playTTSImmediately(audioUrl, buttonContainer) {
+                try {
+                    if (currentAudio) {
+                        currentAudio.pause();
+                        currentAudio = null;
+                        if (currentPlayingButton) {
+                            currentPlayingButton.innerHTML = '<i class="fa fa-volume-up text-xs"></i>';
+                            currentPlayingButton.classList.remove('bg-rose-500', 'hover:bg-rose-600');
+                            currentPlayingButton.classList.add('bg-slate-700', 'hover:bg-slate-600');
+                        }
+                    }
+
+                    console.log('🎵 开始播放音频:', audioUrl);
+
+                    currentAudio = new Audio(audioUrl);
+                    currentPlayingButton = buttonContainer.querySelector('.tts-play-btn');
+
+                    currentAudio.volume = 1.0;
+                    currentAudio.preload = 'auto';
+
+                    currentAudio.addEventListener('loadstart', () => {
+                        console.log('🎵 音频开始加载');
+                    });
+
+                    currentAudio.addEventListener('canplay', () => {
+                        console.log('🎵 音频可以播放');
+                    });
+
+                    currentAudio.addEventListener('canplaythrough', () => {
+                        console.log('🎵 音频加载完成，开始播放');
+                        currentAudio.play().then(() => {
+                            console.log('🎵 音频播放成功');
+                        }).catch((error) => {
+                            console.error('❌ 音频播放失败:', error);
+                        });
+                    });
+
+                    currentAudio.addEventListener('error', (error) => {
+                        console.error('❌ 音频加载错误:', error);
+                        console.error('❌ 错误详情:', currentAudio.error);
+                    });
+
+                    currentAudio.addEventListener('ended', () => {
+                        console.log('🎵 音频播放结束');
+                        if (currentPlayingButton) {
+                            currentPlayingButton.innerHTML = '<i class="fa fa-volume-up text-xs"></i>';
+                            currentPlayingButton.classList.remove('bg-rose-500', 'hover:bg-rose-600');
+                            currentPlayingButton.classList.add('bg-slate-700', 'hover:bg-slate-600');
+                        }
+                        currentAudio = null;
+                        currentPlayingButton = null;
+                    });
+
+                    currentAudio.addEventListener('error', (error) => {
+                        console.error('❌ 音频播放错误:', error);
+                        if (currentPlayingButton) {
+                            currentPlayingButton.innerHTML = '<i class="fa fa-volume-up text-xs"></i>';
+                            currentPlayingButton.classList.remove('bg-rose-500', 'hover:bg-rose-600');
+                            currentPlayingButton.classList.add('bg-slate-700', 'hover:bg-slate-600');
+                        }
+                        currentAudio = null;
+                        currentPlayingButton = null;
+                    });
+
+                } catch (error) {
+                    console.error('❌ 播放TTS异常:', error);
+                }
+            }
+
+            function stopCurrentAudio() {
+                if (currentAudio) {
+                    currentAudio.pause();
+                    currentAudio = null;
+                    if (currentPlayingButton) {
+                        currentPlayingButton.innerHTML = '<i class="fa fa-volume-up text-xs"></i>';
+                        currentPlayingButton.classList.remove('bg-rose-500', 'hover:bg-rose-600');
+                        currentPlayingButton.classList.add('bg-slate-700', 'hover:bg-slate-600');
+                        currentPlayingButton = null;
+                    }
+                }
+            }
+
+            window.stopCurrentAudio = stopCurrentAudio;
+
+            function updateAnalysisResults(data) {
+                console.log('📊 分析结果更新:', data);
+            }
+
+            function formatAudioAnalysis(analysis) {
+                return '音频分析数据';
+            }
+
+            function formatVideoAnalysis(analysis) {
+                return '视频分析数据';
+            }
+
+            // User dropdown
+            const dropdownBtn = document.getElementById('userDropdownBtn');
+            const dropdown = document.getElementById('userDropdown');
+
+            if (dropdownBtn && dropdown) {
+                dropdownBtn.addEventListener('click', function () {
+                    dropdown.classList.toggle('hidden');
+                });
+
+                document.addEventListener('click', function (event) {
+                    if (!dropdownBtn.contains(event.target) && !dropdown.contains(event.target)) {
+                        dropdown.classList.add('hidden');
+                    }
+                });
+            }
+
+            if (endInterviewBtn) {
+                endInterviewBtn.addEventListener('click', async function () {
+                    if (!interviewSessionId) {
+                        showToast('没有活跃的面试会话', 'warning');
+                        return;
+                    }
+
+                    if (!confirm('确定要结束当前面试吗？此操作不可撤销。')) {
+                        return;
+                    }
+
+                    try {
+                        console.log('🛑 结束面试...');
+
+                        const response = await fetch('{% url "end_interview" %}', {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRFToken': getCSRFToken(),
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                session_id: interviewSessionId,
+                                end_type: 'agent'
+                            })
+                        });
+
+                        const data = await response.json();
+
+                        if (data.success) {
+                            console.log('✅ 面试已结束');
+                            addBotMessage('面试已结束，感谢您的参与！');
+
+                            isInterviewActive = false;
+                            interviewSessionId = null;
+
+                            endInterviewBtn.classList.add('hidden');
+                            startInterviewBtn.classList.remove('hidden');
+                            interviewStatus.classList.add('hidden');
+                            recordingControls.classList.add('hidden');
+                            textInputControls.classList.add('hidden');
+                            inputModeArea.classList.add('hidden');
+                            interviewTips.classList.add('hidden');
+
+                            if (isRecording) {
+                                await stopRecording();
+                            }
+
+                            if (data.summary) {
+                                addBotMessage(`面试总结：共完成 ${data.summary.total_rounds} 轮问答`);
+                            }
+
+                            if (data.analysis && data.analysis.analysis_result) {
+                                const analysis = data.analysis.analysis_result;
+                                if (analysis.overall_score) {
+                                    addBotMessage(`总体评分：${analysis.overall_score}/100`);
+                                }
+                            }
+                        } else {
+                            console.error('❌ 结束面试失败:', data.error);
+                            showToast('结束面试失败: ' + (data.error || '未知错误'), 'error');
+                        }
+                    } catch (error) {
+                        console.error('❌ 结束面试异常:', error);
+                        showToast('结束面试失败，请重试', 'error');
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}TalentScope{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', system-ui, sans-serif; }
+        .sidebar {
+            transition: transform 0.25s cubic-bezier(0.4,0,0.2,1);
+        }
+        .sidebar.collapsed {
+            transform: translateX(-100%);
+        }
+        .main-content {
+            transition: margin-left 0.25s cubic-bezier(0.4,0,0.2,1);
+        }
+        .main-content.expanded {
+            margin-left: 0;
+        }
+        @media (min-width: 768px) {
+            .sidebar {
+                transform: translateX(0);
+            }
+            .main-content {
+                margin-left: 260px;
+            }
+        }
+        .sidebar-link {
+            transition: all 0.15s;
+        }
+        .sidebar-link:hover {
+            background: rgba(255,255,255,0.08);
+        }
+        .sidebar-link.active {
+            background: rgba(255,255,255,0.12);
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="bg-slate-50/95 min-h-screen">
+    <!-- Sidebar -->
+    <div id="sidebar" class="sidebar fixed top-0 left-0 h-full w-[260px] bg-slate-900 text-white z-50 flex flex-col shadow-xl">
+        <div class="p-5">
+            <div class="flex items-center justify-between mb-8">
+                <div class="flex items-center space-x-2.5">
+                    <div class="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center">
+                        <i class="fa fa-diamond text-white text-xs"></i>
+                    </div>
+                    <span class="text-base font-semibold tracking-tight">TalentScope</span>
+                </div>
+                <button id="sidebar-toggle" class="text-slate-400 hover:text-white transition-colors md:hidden">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+
+            <p class="text-[10px] font-semibold text-slate-500 uppercase tracking-widest mb-3 px-3">导航</p>
+            <nav class="space-y-1">
+                <a href="{% url 'chat' %}" class="sidebar-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 {% if request.resolver_match.url_name == 'chat' %}active text-white{% endif %}">
+                    <i class="fa fa-video-camera mr-3 text-xs w-4 text-center text-slate-500"></i>
+                    <span>智能面试</span>
+                </a>
+                <a href="{% url 'resume' %}" class="sidebar-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 {% if request.resolver_match.url_name == 'resume' %}active text-white{% endif %}">
+                    <i class="fa fa-file-text mr-3 text-xs w-4 text-center text-slate-500"></i>
+                    <span>我的简历</span>
+                </a>
+                <a href="{% url 'resume_edit' %}" class="sidebar-link flex items-center px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 {% if request.resolver_match.url_name == 'resume_edit' %}active text-white{% endif %}">
+                    <i class="fa fa-edit mr-3 text-xs w-4 text-center text-slate-500"></i>
+                    <span>编辑简历</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- User Info -->
+        <div class="mt-auto p-5 border-t border-slate-800">
+            <div class="flex items-center">
+                <div class="w-9 h-9 bg-slate-700 rounded-full flex items-center justify-center mr-3">
+                    <i class="fa fa-user text-slate-400 text-xs"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="text-sm font-medium text-slate-200 truncate">{{ user.username }}</div>
+                    <div class="text-xs text-slate-500 truncate">{{ user.email }}</div>
+                </div>
+            </div>
+            <a href="{% url 'logout' %}" class="flex items-center mt-3 px-3 py-2 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-300 hover:bg-white/5 transition-colors">
+                <i class="fa fa-sign-out mr-2"></i>退出登录
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div id="main-content" class="main-content min-h-screen">
+        <!-- Mobile Top Bar -->
+        <div class="md:hidden bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
+            <button id="mobile-sidebar-toggle" class="text-slate-500 hover:text-slate-900">
+                <i class="fa fa-bars"></i>
+            </button>
+            <h1 class="text-sm font-semibold text-slate-900">{% block mobile_title %}{% endblock %}</h1>
+            <div class="w-6"></div>
+        </div>
+
+        <!-- Desktop Top Bar -->
+        <div class="hidden md:flex bg-white border-b border-slate-200 px-5 py-3 items-center justify-between sticky top-0 z-30">
+            <div class="flex items-center">
+                <button id="desktop-sidebar-toggle" class="text-slate-400 hover:text-slate-600 mr-4 transition-colors">
+                    <i class="fa fa-bars"></i>
+                </button>
+                <h1 class="text-base font-semibold text-slate-900">{% block desktop_title %}{% endblock %}</h1>
+            </div>
+            <div class="flex items-center space-x-2 text-sm text-slate-500">
+                <div class="w-6 h-6 bg-slate-200 rounded-full flex items-center justify-center">
+                    <i class="fa fa-user text-slate-400" style="font-size: 12px;"></i>
+                </div>
+                <span>{{ user.username }}</span>
+            </div>
+        </div>
+
+        <!-- Page Content -->
+        <div class="p-5 md:p-6">
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+
+    <script>
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.getElementById('main-content');
+        const sidebarToggle = document.getElementById('sidebar-toggle');
+        const mobileSidebarToggle = document.getElementById('mobile-sidebar-toggle');
+        const desktopSidebarToggle = document.getElementById('desktop-sidebar-toggle');
+
+        function toggleSidebar() {
+            sidebar.classList.toggle('collapsed');
+            mainContent.classList.toggle('expanded');
+        }
+
+        if (sidebarToggle) {
+            sidebarToggle.addEventListener('click', toggleSidebar);
+        }
+
+        if (mobileSidebarToggle) {
+            mobileSidebarToggle.addEventListener('click', toggleSidebar);
+        }
+
+        if (desktopSidebarToggle) {
+            desktopSidebarToggle.addEventListener('click', toggleSidebar);
+        }
+
+        {% block extra_js %}{% endblock %}
+    </script>
+</body>
+</html>

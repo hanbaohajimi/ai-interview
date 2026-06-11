@@ -1,0 +1,837 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>面试准备 - 设备检测 - TalentScope</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', system-ui, sans-serif; scrollbar-gutter: stable; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out; }
+
+        .flow-step {
+            display: inline-flex;
+            align-items: center;
+            padding: 8px 18px;
+            border-radius: 100px;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            transition: background 0.2s, color 0.2s;
+        }
+        .flow-step-num {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            margin-right: 10px;
+            flex-shrink: 0;
+        }
+        .flow-step-active {
+            background: #0f172a;
+            color: white;
+        }
+        .flow-step-active .flow-step-num {
+            background: rgba(255,255,255,0.2);
+        }
+        .flow-step-inactive {
+            background: #f1f5f9;
+            color: #94a3b8;
+        }
+        .flow-step-inactive .flow-step-num {
+            background: #e2e8f0;
+            color: #64748b;
+        }
+        .flow-step-line {
+            width: 56px;
+            height: 3px;
+            border-radius: 2px;
+            flex-shrink: 0;
+        }
+        .flow-step-line-inactive {
+            background: #e2e8f0;
+        }
+
+        .check-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+            transition: border-color 0.3s, box-shadow 0.3s;
+            min-height: 0;
+        }
+        .check-card.pass { border-color: #a7f3d0; box-shadow: 0 0 0 1px #a7f3d0; }
+        .check-card.fail { border-color: #fecaca; box-shadow: 0 0 0 1px #fecaca; }
+        .check-card.pending { border-color: #fde68a; box-shadow: 0 0 0 1px #fde68a; }
+
+        .check-card-header {
+            padding: 6px 10px;
+            border-bottom: 1px solid #f1f5f9;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+
+        .status-pill {
+            display: inline-flex; align-items: center;
+            padding: 3px 10px; border-radius: 100px;
+            font-size: 14px; font-weight: 600;
+        }
+        .status-pill .dot { width: 6px; height: 6px; border-radius: 50%; margin-right: 6px; }
+        .pill-checking { background: #eff6ff; color: #2563eb; }
+        .pill-checking .dot { background: #3b82f6; animation: pulse 1.5s infinite; }
+        .pill-pass { background: #ecfdf5; color: #059669; }
+        .pill-pass .dot { background: #10b981; }
+        .pill-fail { background: #fef2f2; color: #dc2626; }
+        .pill-fail .dot { background: #ef4444; }
+        .pill-waiting { background: #f8fafc; color: #64748b; }
+        .pill-waiting .dot { background: #94a3b8; }
+        .pill-pending { background: #fffbeb; color: #d97706; }
+        .pill-pending .dot { background: #f59e0b; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; } 50% { opacity: 0.4; }
+        }
+
+        .video-preview-box {
+            width: 100%; aspect-ratio: 16/9;
+            max-height: min(360px, 48vh);
+            border-radius: 12px; overflow: hidden;
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            position: relative;
+        }
+        .video-preview-box video { width: 100%; height: 100%; object-fit: cover; }
+        .video-placeholder {
+            position: absolute; inset: 0;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            color: rgba(255,255,255,0.3); pointer-events: none;
+        }
+
+        .volume-bar-track {
+            height: 8px; background: #f1f5f9; border-radius: 4px;
+            overflow: hidden; flex: 1;
+        }
+        .volume-bar-fill {
+            height: 100%; border-radius: 4px;
+            background: linear-gradient(90deg, #10b981, #34d399);
+            transition: width 0.08s linear;
+            width: 0%;
+        }
+        .volume-bar-fill.loud {
+            background: linear-gradient(90deg, #f59e0b, #fbbf24);
+        }
+        .volume-bar-fill.very-loud {
+            background: linear-gradient(90deg, #ef4444, #f87171);
+        }
+
+        .btn-action {
+            display: inline-flex; align-items: center;
+            padding: 8px 16px; border-radius: 10px;
+            font-size: 14px; font-weight: 600;
+            border: none; cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-action:active { transform: scale(0.97); }
+        .btn-action:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .btn-primary-action {
+            background: linear-gradient(135deg, #1e293b, #334155);
+            color: white;
+        }
+        .btn-primary-action:hover:not(:disabled) {
+            box-shadow: 0 4px 16px rgba(30,41,59,0.3);
+            transform: translateY(-1px);
+        }
+        .btn-secondary-action {
+            background: #f1f5f9; color: #475569;
+            border: 1px solid #e2e8f0;
+        }
+        .btn-secondary-action:hover:not(:disabled) { background: #e2e8f0; }
+
+        .btn-enter-interview {
+            background: linear-gradient(135deg, #059669, #10b981);
+            color: white; padding: 12px 24px;
+            border-radius: 12px; font-size: 14px; font-weight: 700;
+            border: none; cursor: pointer; transition: all 0.25s;
+        }
+        .btn-enter-interview:hover:not(:disabled) {
+            box-shadow: 0 8px 24px rgba(5,150,105,0.35);
+            transform: translateY(-2px);
+        }
+        .btn-enter-interview:disabled {
+            background: #cbd5e1; cursor: not-allowed;
+            box-shadow: none; transform: none;
+        }
+
+        .summary-item {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 8px 12px; border-radius: 10px;
+            background: #f8fafc; transition: background 0.15s;
+        }
+        .summary-item + .summary-item { margin-top: 4px; }
+
+        .error-tip {
+            margin-top: 10px; padding: 10px 14px;
+            background: #fef2f2; border: 1px solid #fecaca;
+            border-radius: 10px; font-size: 14px; color: #991b1b;
+            line-height: 1.6;
+        }
+
+        .step-number {
+            width: 28px; height: 28px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; font-weight: 700; flex-shrink: 0;
+        }
+
+        @media (max-height: 700px) {
+            .device-check-grid { overflow-y: auto; }
+        }
+    </style>
+    {% include 'aichat/_header_css.html' %}
+</head>
+<body class="bg-slate-50/80 h-dvh min-h-[600px] flex flex-col overflow-hidden">
+    {% with active_nav='chat' %}{% include 'aichat/_header.html' %}{% endwith %}
+
+    <!-- Main Content -->
+    <main class="flex-1 min-h-0 overflow-hidden max-w-6xl mx-auto py-1.5 px-4 sm:px-6 animate-fade-in flex flex-col w-full">
+        <!-- Progress Steps -->
+        <div class="flex items-center justify-center mb-2 flex-shrink-0">
+            <div class="flex items-center space-x-3">
+                <span class="flow-step flow-step-active">
+                    <span class="flow-step-num">1</span>
+                    <span class="flow-step-text">设备检测</span>
+                </span>
+                <div class="flow-step-line flow-step-line-inactive"></div>
+                <span class="flow-step flow-step-inactive">
+                    <span class="flow-step-num">2</span>
+                    <span class="flow-step-text">岗位选择</span>
+                </span>
+                <div class="flow-step-line flow-step-line-inactive"></div>
+                <span class="flow-step flow-step-inactive">
+                    <span class="flow-step-num">3</span>
+                    <span class="flow-step-text">题型选择</span>
+                </span>
+                <div class="flow-step-line flow-step-line-inactive"></div>
+                <span class="flow-step flow-step-inactive">
+                    <span class="flow-step-num">4</span>
+                    <span class="flow-step-text">正式面试</span>
+                </span>
+            </div>
+        </div>
+
+        <!-- Page Header -->
+        <div class="mb-2 text-center flex-shrink-0">
+            <div class="inline-flex items-center justify-center w-8 h-8 bg-slate-100 rounded-lg mb-1">
+                <i class="fa fa-check-circle text-slate-600 text-base"></i>
+            </div>
+            <h1 class="text-lg font-bold text-slate-900 tracking-tight">面试前设备检测</h1>
+            <p class="text-xs text-slate-500 mt-0.5 max-w-md mx-auto">请确保您的摄像头、麦克风和扬声器正常工作，以获得最佳面试体验</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-2 flex-1 min-h-0 overflow-hidden device-check-grid">
+            <!-- Left Column: Camera + Mic -->
+            <div class="lg:col-span-2 space-y-2.5 min-h-0 flex flex-col">
+                <!-- 1. Camera Check -->
+                <div id="camera-card" class="check-card">
+                    <div class="check-card-header">
+                        <div class="flex items-center space-x-3">
+                            <div class="step-number bg-indigo-50 text-indigo-600">1</div>
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-800">摄像头检测</h3>
+                                <p class="text-[11px] text-slate-400 mt-0.5">检查摄像头是否可用并预览画面</p>
+                            </div>
+                        </div>
+                        <span id="camera-status" class="status-pill pill-waiting"><span class="dot"></span>待检测</span>
+                    </div>
+                    <div class="p-2.5">
+                        <div class="video-preview-box mb-1.5">
+                            <div id="camera-placeholder" class="video-placeholder">
+                                <i class="fa fa-video-camera text-3xl mb-2"></i>
+                                <span class="text-xs">等待摄像头权限…</span>
+                            </div>
+                            <video id="camera-preview" autoplay muted playsinline class="w-full h-full relative z-10" style="display:none"></video>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div class="flex-1 mr-4">
+                                <label for="camera-select" class="block text-[11px] font-semibold text-slate-400 mb-1 uppercase tracking-wider">选择摄像头</label>
+                                <select id="camera-select" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:border-slate-300">
+                                    <option value="">检测中…</option>
+                                </select>
+                            </div>
+                            <button id="camera-retry" class="btn-action btn-secondary-action mt-3" onclick="checkCamera()">
+                                <i class="fa fa-refresh mr-1.5 text-xs"></i>重新检测
+                            </button>
+                        </div>
+                        <div id="camera-error" class="error-tip" style="display:none"></div>
+                    </div>
+                </div>
+
+                <!-- 2. Microphone Check -->
+                <div id="mic-card" class="check-card">
+                    <div class="check-card-header">
+                        <div class="flex items-center space-x-3">
+                            <div class="step-number bg-violet-50 text-violet-600">2</div>
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-800">麦克风检测</h3>
+                                <p class="text-[11px] text-slate-400 mt-0.5">请对着麦克风说话，确认音量指示器有反应</p>
+                            </div>
+                        </div>
+                        <span id="mic-status" class="status-pill pill-waiting"><span class="dot"></span>待检测</span>
+                    </div>
+                    <div class="p-2.5">
+                        <div class="mb-1.5">
+                            <p class="text-[11px] font-semibold text-slate-400 mb-1.5 uppercase tracking-wider">实时音量</p>
+                            <div class="flex items-center space-x-3">
+                                <i class="fa fa-microphone text-slate-400"></i>
+                                <div class="volume-bar-track">
+                                    <div id="volume-bar" class="volume-bar-fill"></div>
+                                </div>
+                                <span id="volume-value" class="text-xs font-mono text-slate-400 w-8 text-right">0%</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div class="flex-1 mr-4">
+                                <label for="mic-select" class="block text-[11px] font-semibold text-slate-400 mb-1 uppercase tracking-wider">选择麦克风</label>
+                                <select id="mic-select" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:border-slate-300">
+                                    <option value="">检测中…</option>
+                                </select>
+                            </div>
+                            <button id="mic-retry" class="btn-action btn-secondary-action mt-3" onclick="checkMicrophone()">
+                                <i class="fa fa-refresh mr-1.5 text-xs"></i>重新检测
+                            </button>
+                        </div>
+                        <div id="mic-error" class="error-tip" style="display:none"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Speaker + Network + Summary -->
+            <div class="space-y-2.5 min-h-0 flex flex-col">
+                <!-- 3. Speaker Check -->
+                <div id="speaker-card" class="check-card">
+                    <div class="check-card-header">
+                        <div class="flex items-center space-x-3">
+                            <div class="step-number bg-amber-50 text-amber-600">3</div>
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-800">扬声器检测</h3>
+                                <p class="text-[11px] text-slate-400 mt-0.5">播放测试音频，确认能听到声音</p>
+                            </div>
+                        </div>
+                        <span id="speaker-status" class="status-pill pill-waiting"><span class="dot"></span>待确认</span>
+                    </div>
+                    <div class="p-2.5">
+                        <button id="play-test-sound" class="btn-action btn-secondary-action w-full justify-center mb-2" onclick="playTestSound()">
+                            <i class="fa fa-volume-up mr-2"></i>播放测试音频
+                        </button>
+                        <p id="speaker-question" class="text-sm text-slate-600 text-center mb-2" style="display:none">您是否听到了声音？</p>
+                        <div id="speaker-buttons" class="flex space-x-2" style="display:none">
+                            <button class="btn-action flex-1 justify-center bg-emerald-50 text-emerald-700 border border-emerald-200" onclick="speakerResult(true)">
+                                <i class="fa fa-check mr-1.5"></i>听到了
+                            </button>
+                            <button class="btn-action flex-1 justify-center bg-rose-50 text-rose-700 border border-rose-200" onclick="speakerResult(false)">
+                                <i class="fa fa-times mr-1.5"></i>没听到
+                            </button>
+                        </div>
+                        <div id="speaker-error" class="error-tip" style="display:none"></div>
+                        <div id="speaker-output-info" class="mt-3" style="display:none">
+                            <label for="speaker-select" class="block text-[11px] font-semibold text-slate-400 mb-1 uppercase tracking-wider">音频输出设备</label>
+                            <select id="speaker-select" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:border-slate-300">
+                                <option value="">默认输出设备</option>
+                            </select>
+                            <p class="text-[11px] text-slate-400 mt-1.5">部分浏览器不支持切换音频输出设备，如无法选择请在系统设置中调整</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Network Check -->
+                <div id="network-card" class="check-card">
+                    <div class="check-card-header">
+                        <div class="flex items-center space-x-3">
+                            <div class="step-number bg-emerald-50 text-emerald-600">4</div>
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-800">网络状态</h3>
+                                <p class="text-[11px] text-slate-400 mt-0.5">检查网络连接是否正常</p>
+                            </div>
+                        </div>
+                        <span id="network-status" class="status-pill pill-waiting"><span class="dot"></span>检测中</span>
+                    </div>
+                    <div class="p-2.5">
+                        <div id="network-info" class="space-y-1.5">
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="text-slate-500">连接状态</span>
+                                <span id="net-online" class="font-medium text-slate-700">--</span>
+                            </div>
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="text-slate-500">连接类型</span>
+                                <span id="net-type" class="font-medium text-slate-700">--</span>
+                            </div>
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="text-slate-500">预估带宽</span>
+                                <span id="net-speed" class="font-medium text-slate-700">--</span>
+                            </div>
+                        </div>
+                        <div id="network-error" class="error-tip" style="display:none"></div>
+                    </div>
+                </div>
+
+                <!-- 5. Summary -->
+                <div class="check-card">
+                    <div class="check-card-header">
+                        <div class="flex items-center space-x-3">
+                            <div class="step-number bg-slate-100 text-slate-600">
+                                <i class="fa fa-list-ul text-xs"></i>
+                            </div>
+                            <h3 class="text-sm font-bold text-slate-800">检测结果汇总</h3>
+                        </div>
+                    </div>
+                    <div class="p-2.5">
+                        <div id="summary-list">
+                            <div class="summary-item">
+                                <div class="flex items-center space-x-2.5">
+                                    <i class="fa fa-video-camera text-slate-400 w-4 text-center"></i>
+                                    <span class="text-sm font-medium text-slate-700">摄像头</span>
+                                </div>
+                                <span id="sum-camera" class="text-xs font-semibold text-slate-400">待检测</span>
+                            </div>
+                            <div class="summary-item">
+                                <div class="flex items-center space-x-2.5">
+                                    <i class="fa fa-microphone text-slate-400 w-4 text-center"></i>
+                                    <span class="text-sm font-medium text-slate-700">麦克风</span>
+                                </div>
+                                <span id="sum-mic" class="text-xs font-semibold text-slate-400">待检测</span>
+                            </div>
+                            <div class="summary-item">
+                                <div class="flex items-center space-x-2.5">
+                                    <i class="fa fa-volume-up text-slate-400 w-4 text-center"></i>
+                                    <span class="text-sm font-medium text-slate-700">扬声器</span>
+                                </div>
+                                <span id="sum-speaker" class="text-xs font-semibold text-slate-400">待确认</span>
+                            </div>
+                            <div class="summary-item">
+                                <div class="flex items-center space-x-2.5">
+                                    <i class="fa fa-wifi text-slate-400 w-4 text-center"></i>
+                                    <span class="text-sm font-medium text-slate-700">网络</span>
+                                </div>
+                                <span id="sum-network" class="text-xs font-semibold text-slate-400">检测中</span>
+                            </div>
+                        </div>
+
+                        <div class="mt-3">
+                            <button id="enter-interview-btn" class="btn-enter-interview w-full" disabled onclick="enterInterview()">
+                                <i class="fa fa-arrow-right mr-2"></i>下一步：选择岗位
+                            </button>
+                            <p id="enter-hint" class="text-center text-xs text-slate-400 mt-2.5">请先完成所有设备检测</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    {% include 'aichat/_header_js.html' %}
+    <script>
+        // ==================== State ====================
+        const state = {
+            camera: 'waiting',   // waiting | checking | pass | fail
+            mic: 'waiting',
+            speaker: 'waiting',  // waiting | pending | pass | fail
+            network: 'waiting'
+        };
+
+        let cameraStream = null;
+        let micStream = null;
+        let micAnalyser = null;
+        let micAnimFrame = null;
+        let audioContext = null;
+        let micHasActivity = false;
+
+        // ==================== Utilities ====================
+        function setStatus(element, type, text) {
+            const pillClasses = { checking: 'pill-checking', pass: 'pill-pass', fail: 'pill-fail', waiting: 'pill-waiting', pending: 'pill-pending' };
+            element.className = 'status-pill ' + (pillClasses[type] || 'pill-waiting');
+            element.innerHTML = `<span class="dot"></span>${text}`;
+        }
+
+        function setCardState(cardId, type) {
+            const card = document.getElementById(cardId);
+            card.classList.remove('pass', 'fail', 'pending');
+            if (type === 'pass' || type === 'fail' || type === 'pending') card.classList.add(type);
+        }
+
+        function setSummary(elId, type, text) {
+            const el = document.getElementById(elId);
+            const colorMap = { pass: 'text-emerald-600', fail: 'text-rose-600', waiting: 'text-slate-400', checking: 'text-blue-600', pending: 'text-amber-600' };
+            el.className = 'text-xs font-semibold ' + (colorMap[type] || 'text-slate-400');
+            el.textContent = text;
+        }
+
+        function showError(elId, html) {
+            const el = document.getElementById(elId);
+            el.innerHTML = html;
+            el.style.display = 'block';
+        }
+        function hideError(elId) { document.getElementById(elId).style.display = 'none'; }
+
+        function updateEnterButton() {
+            const btn = document.getElementById('enter-interview-btn');
+            const hint = document.getElementById('enter-hint');
+            const cameraOk = state.camera === 'pass';
+            const micOk = state.mic === 'pass';
+            const speakerOk = state.speaker === 'pass';
+            const networkOk = state.network === 'pass';
+            const allPassed = cameraOk && micOk && speakerOk && networkOk;
+
+            btn.disabled = !allPassed;
+            if (allPassed) {
+                hint.textContent = '所有设备检测通过，可以进入下一步';
+                hint.className = 'text-center text-xs text-emerald-600 mt-2.5 font-medium';
+            } else {
+                const issues = [];
+                if (!cameraOk) issues.push('摄像头');
+                if (!micOk) issues.push('麦克风');
+                if (!speakerOk) issues.push('扬声器');
+                if (!networkOk) issues.push('网络');
+                hint.textContent = issues.length ? `${issues.join('、')}未通过检测` : '请先完成所有设备检测';
+                hint.className = 'text-center text-xs text-slate-400 mt-2.5';
+            }
+        }
+
+        // ==================== 1. Camera ====================
+        async function checkCamera() {
+            state.camera = 'checking';
+            setStatus(document.getElementById('camera-status'), 'checking', '检测中…');
+            setSummary('sum-camera', 'checking', '检测中…');
+            hideError('camera-error');
+            setCardState('camera-card', '');
+
+            if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
+            const video = document.getElementById('camera-preview');
+            const placeholder = document.getElementById('camera-placeholder');
+            video.style.display = 'none';
+            placeholder.style.display = 'flex';
+
+            try {
+                const selectedId = document.getElementById('camera-select').value;
+                const constraints = { video: selectedId ? { deviceId: { exact: selectedId } } : true };
+                cameraStream = await navigator.mediaDevices.getUserMedia(constraints);
+                video.srcObject = cameraStream;
+                video.style.display = 'block';
+                placeholder.style.display = 'none';
+
+                state.camera = 'pass';
+                setStatus(document.getElementById('camera-status'), 'pass', '摄像头正常');
+                setCardState('camera-card', 'pass');
+                setSummary('sum-camera', 'pass', '通过');
+                await populateCameras();
+            } catch (err) {
+                state.camera = 'fail';
+                setStatus(document.getElementById('camera-status'), 'fail', '检测失败');
+                setCardState('camera-card', 'fail');
+                setSummary('sum-camera', 'fail', '未通过');
+
+                let msg = '';
+                if (err.name === 'NotAllowedError') {
+                    msg = '<strong>未授权摄像头权限</strong><br>请在浏览器地址栏左侧点击锁/摄像头图标，允许访问摄像头，然后点击"重新检测"。';
+                } else if (err.name === 'NotFoundError') {
+                    msg = '<strong>未检测到摄像头</strong><br>请确认摄像头已正确连接到电脑，然后点击"重新检测"。';
+                } else if (err.name === 'NotReadableError') {
+                    msg = '<strong>摄像头被占用</strong><br>可能有其他程序正在使用摄像头（如 Zoom/Teams），请关闭后重试。';
+                } else {
+                    msg = `<strong>摄像头异常</strong><br>${err.message || '未知错误'}`;
+                }
+                showError('camera-error', msg);
+            }
+            updateEnterButton();
+        }
+
+        async function populateCameras() {
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const cameras = devices.filter(d => d.kind === 'videoinput');
+                const sel = document.getElementById('camera-select');
+                const current = sel.value;
+                sel.innerHTML = '';
+                cameras.forEach((cam, i) => {
+                    const opt = document.createElement('option');
+                    opt.value = cam.deviceId;
+                    opt.textContent = cam.label || `摄像头 ${i + 1}`;
+                    sel.appendChild(opt);
+                });
+                if (current) sel.value = current;
+            } catch (e) {}
+        }
+
+        document.getElementById('camera-select').addEventListener('change', () => { if (state.camera === 'pass') checkCamera(); });
+
+        // ==================== 2. Microphone ====================
+        async function checkMicrophone() {
+            state.mic = 'checking';
+            setStatus(document.getElementById('mic-status'), 'checking', '检测中…');
+            setSummary('sum-mic', 'checking', '检测中…');
+            hideError('mic-error');
+            setCardState('mic-card', '');
+            micHasActivity = false;
+
+            if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+            if (micAnimFrame) { cancelAnimationFrame(micAnimFrame); micAnimFrame = null; }
+            if (audioContext) { audioContext.close(); audioContext = null; }
+
+            try {
+                const selectedId = document.getElementById('mic-select').value;
+                const constraints = { audio: selectedId ? { deviceId: { exact: selectedId } } : true };
+                micStream = await navigator.mediaDevices.getUserMedia(constraints);
+
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const source = audioContext.createMediaStreamSource(micStream);
+                micAnalyser = audioContext.createAnalyser();
+                micAnalyser.fftSize = 512;
+                micAnalyser.smoothingTimeConstant = 0.8;
+                source.connect(micAnalyser);
+
+                const dataArray = new Uint8Array(micAnalyser.frequencyBinCount);
+                const volumeBar = document.getElementById('volume-bar');
+                const volumeValue = document.getElementById('volume-value');
+                let passTimer = null;
+
+                function drawVolume() {
+                    micAnalyser.getByteFrequencyData(dataArray);
+                    let sum = 0;
+                    for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+                    const avg = sum / dataArray.length;
+                    const pct = Math.min(100, Math.round((avg / 128) * 100));
+
+                    volumeBar.style.width = pct + '%';
+                    volumeValue.textContent = pct + '%';
+
+                    volumeBar.classList.remove('loud', 'very-loud');
+                    if (pct > 70) volumeBar.classList.add('very-loud');
+                    else if (pct > 40) volumeBar.classList.add('loud');
+
+                    if (pct > 5 && !micHasActivity) {
+                        micHasActivity = true;
+                        passTimer = setTimeout(() => {
+                            if (micHasActivity) {
+                                state.mic = 'pass';
+                                setStatus(document.getElementById('mic-status'), 'pass', '麦克风正常');
+                                setCardState('mic-card', 'pass');
+                                setSummary('sum-mic', 'pass', '通过');
+                                updateEnterButton();
+                            }
+                        }, 800);
+                    }
+
+                    micAnimFrame = requestAnimationFrame(drawVolume);
+                }
+                drawVolume();
+
+                await populateMics();
+
+                setTimeout(() => {
+                    if (state.mic === 'checking' && !micHasActivity) {
+                        state.mic = 'fail';
+                        setStatus(document.getElementById('mic-status'), 'fail', '音量过低');
+                        setCardState('mic-card', 'fail');
+                        setSummary('sum-mic', 'fail', '未通过');
+                        showError('mic-error', '<strong>未检测到有效音频输入</strong><br>请尝试对着麦克风说话。如仍无反应，请检查麦克风是否正确连接并确保未被静音。');
+                        updateEnterButton();
+                    }
+                }, 8000);
+
+            } catch (err) {
+                state.mic = 'fail';
+                setStatus(document.getElementById('mic-status'), 'fail', '检测失败');
+                setCardState('mic-card', 'fail');
+                setSummary('sum-mic', 'fail', '未通过');
+
+                let msg = '';
+                if (err.name === 'NotAllowedError') {
+                    msg = '<strong>未授权麦克风权限</strong><br>请在浏览器地址栏允许麦克风访问权限，然后点击"重新检测"。';
+                } else if (err.name === 'NotFoundError') {
+                    msg = '<strong>未检测到麦克风</strong><br>请确认麦克风已连接到电脑。';
+                } else if (err.name === 'NotReadableError') {
+                    msg = '<strong>麦克风被占用</strong><br>可能有其他程序正在使用麦克风，请关闭后重试。';
+                } else {
+                    msg = `<strong>麦克风异常</strong><br>${err.message || '未知错误'}`;
+                }
+                showError('mic-error', msg);
+            }
+            updateEnterButton();
+        }
+
+        async function populateMics() {
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const mics = devices.filter(d => d.kind === 'audioinput');
+                const sel = document.getElementById('mic-select');
+                const current = sel.value;
+                sel.innerHTML = '';
+                mics.forEach((mic, i) => {
+                    const opt = document.createElement('option');
+                    opt.value = mic.deviceId;
+                    opt.textContent = mic.label || `麦克风 ${i + 1}`;
+                    sel.appendChild(opt);
+                });
+                if (current) sel.value = current;
+            } catch (e) {}
+        }
+
+        document.getElementById('mic-select').addEventListener('change', () => { if (state.mic !== 'waiting') checkMicrophone(); });
+
+        // ==================== 3. Speaker ====================
+        function playTestSound() {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = ctx.createOscillator();
+            const gainNode = ctx.createGain();
+
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(440, ctx.currentTime);
+            oscillator.frequency.setValueAtTime(523.25, ctx.currentTime + 0.3);
+            oscillator.frequency.setValueAtTime(659.25, ctx.currentTime + 0.6);
+
+            gainNode.gain.setValueAtTime(0.3, ctx.currentTime);
+            gainNode.gain.linearRampToValueAtTime(0, ctx.currentTime + 1.2);
+
+            oscillator.connect(gainNode);
+            gainNode.connect(ctx.destination);
+            oscillator.start(ctx.currentTime);
+            oscillator.stop(ctx.currentTime + 1.2);
+
+            document.getElementById('speaker-question').style.display = 'block';
+            document.getElementById('speaker-buttons').style.display = 'flex';
+            setStatus(document.getElementById('speaker-status'), 'pending', '待确认');
+            state.speaker = 'pending';
+            setCardState('speaker-card', 'pending');
+            setSummary('sum-speaker', 'pending', '待确认');
+            updateEnterButton();
+
+            populateSpeakers();
+        }
+
+        function speakerResult(heard) {
+            if (heard) {
+                state.speaker = 'pass';
+                setStatus(document.getElementById('speaker-status'), 'pass', '扬声器正常');
+                setCardState('speaker-card', 'pass');
+                setSummary('sum-speaker', 'pass', '通过');
+                hideError('speaker-error');
+            } else {
+                state.speaker = 'fail';
+                setStatus(document.getElementById('speaker-status'), 'fail', '未通过');
+                setCardState('speaker-card', 'fail');
+                setSummary('sum-speaker', 'fail', '未通过');
+                showError('speaker-error', '<strong>未听到测试音</strong><br>请检查以下几点：<br>1. 耳机/扬声器是否已正确连接<br>2. 系统音量是否调至合适大小<br>3. 浏览器是否被静音<br>4. 尝试在操作系统设置中更换音频输出设备');
+                document.getElementById('speaker-output-info').style.display = 'block';
+            }
+            document.getElementById('speaker-question').style.display = 'none';
+            document.getElementById('speaker-buttons').style.display = 'none';
+            updateEnterButton();
+        }
+
+        async function populateSpeakers() {
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const outputs = devices.filter(d => d.kind === 'audiooutput');
+                if (outputs.length > 0) {
+                    const sel = document.getElementById('speaker-select');
+                    sel.innerHTML = '';
+                    outputs.forEach((out, i) => {
+                        const opt = document.createElement('option');
+                        opt.value = out.deviceId;
+                        opt.textContent = out.label || `输出设备 ${i + 1}`;
+                        sel.appendChild(opt);
+                    });
+                    document.getElementById('speaker-output-info').style.display = 'block';
+                }
+            } catch (e) {}
+        }
+
+        // ==================== 4. Network ====================
+        function checkNetwork() {
+            const online = navigator.onLine;
+            const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+
+            document.getElementById('net-online').textContent = online ? '已连接' : '离线';
+            document.getElementById('net-online').className = 'font-medium ' + (online ? 'text-emerald-600' : 'text-rose-600');
+
+            if (connection) {
+                document.getElementById('net-type').textContent = connection.effectiveType ? connection.effectiveType.toUpperCase() : '未知';
+                const downlink = connection.downlink;
+                if (downlink) {
+                    document.getElementById('net-speed').textContent = downlink >= 1 ? `${downlink} Mbps` : `${Math.round(downlink * 1000)} Kbps`;
+                } else {
+                    document.getElementById('net-speed').textContent = '不可用';
+                }
+            } else {
+                document.getElementById('net-type').textContent = '不可用';
+                document.getElementById('net-speed').textContent = '不可用';
+            }
+
+            if (online) {
+                const isSlow = connection && connection.effectiveType && ['slow-2g', '2g'].includes(connection.effectiveType);
+                if (isSlow) {
+                    state.network = 'fail';
+                    setStatus(document.getElementById('network-status'), 'fail', '网络较慢');
+                    setCardState('network-card', 'fail');
+                    setSummary('sum-network', 'fail', '较慢');
+                    showError('network-error', '<strong>网络速度较慢</strong><br>当前网络环境可能影响视频面试体验，建议切换至 Wi-Fi 或更稳定的网络。');
+                } else {
+                    state.network = 'pass';
+                    setStatus(document.getElementById('network-status'), 'pass', '网络正常');
+                    setCardState('network-card', 'pass');
+                    setSummary('sum-network', 'pass', '正常');
+                    hideError('network-error');
+                }
+            } else {
+                state.network = 'fail';
+                setStatus(document.getElementById('network-status'), 'fail', '离线');
+                setCardState('network-card', 'fail');
+                setSummary('sum-network', 'fail', '离线');
+                showError('network-error', '<strong>网络连接断开</strong><br>请检查网络连接后刷新页面重试。');
+            }
+            updateEnterButton();
+        }
+
+        window.addEventListener('online', checkNetwork);
+        window.addEventListener('offline', checkNetwork);
+
+        // ==================== Enter Interview ====================
+        function enterInterview() {
+            if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); }
+            if (micStream) { micStream.getTracks().forEach(t => t.stop()); }
+            if (micAnimFrame) cancelAnimationFrame(micAnimFrame);
+            if (audioContext) audioContext.close();
+            window.location.href = "{% url 'position_select' %}";
+        }
+
+        // ==================== Auto-start ====================
+        document.addEventListener('DOMContentLoaded', function() {
+            checkNetwork();
+            checkCamera();
+            setTimeout(() => checkMicrophone(), 500);
+        });
+    </script>
+</body>
+</html>

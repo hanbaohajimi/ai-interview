@@ -1,0 +1,381 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>题型选择 - TalentScope</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            DEFAULT: '#6366f1', 
+                            hover: '#4f46e5',   
+                            light: '#e0e7ff',   
+                            accent: '#8b5cf6',  
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 4s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-4px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; background-color: #f8fafc; }
+        
+        /* 继承高级质感背景与容器 */
+        .bg-glow-1 { background: radial-gradient(circle, rgba(99, 102, 241, 0.12) 0%, rgba(99, 102, 241, 0) 70%); }
+        .bg-glow-2 { background: radial-gradient(circle, rgba(139, 92, 246, 0.08) 0%, rgba(139, 92, 246, 0) 70%); }
+        .bg-grid-pattern {
+            background-size: 20px 20px;
+            background-image: linear-gradient(to right, rgba(99,102,241,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(99,102,241,0.03) 1px, transparent 1px);
+        }
+
+        .premium-canvas {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(12px);
+            border-radius: 24px;
+            box-shadow: 
+                0 4px 6px -1px rgba(0, 0, 0, 0.02),
+                0 20px 40px -10px rgba(99, 102, 241, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
+
+        /* 动画过渡 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; }
+        .delay-1 { animation-delay: 0.1s; }
+        .delay-2 { animation-delay: 0.2s; }
+        .delay-3 { animation-delay: 0.3s; }
+
+        /* 流光按钮 */
+        @keyframes btnShimmer {
+            0% { transform: translateX(-100%) skewX(-15deg); }
+            100% { transform: translateX(200%) skewX(-15deg); }
+        }
+        .btn-shimmer {
+            position: absolute; top: 0; left: 0; width: 30%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: btnShimmer 3s infinite;
+        }
+
+        /* 隐藏原生数字输入框的上下箭头 */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none; margin: 0;
+        }
+        input[type="number"] { -moz-appearance: textfield; }
+
+        /* 题型设置卡片 */
+        .setting-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            padding: 24px;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .setting-card:hover {
+            border-color: #c7d2fe;
+            box-shadow: 0 10px 24px -6px rgba(99, 102, 241, 0.08);
+            transform: translateY(-2px);
+        }
+        .setting-card::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%;
+            background: transparent; transition: background 0.3s;
+        }
+        .setting-card.card-blue:hover::before { background: #3b82f6; }
+        .setting-card.card-amber:hover::before { background: #f59e0b; }
+
+        /* 控制按钮 */
+        .ctrl-btn {
+            width: 44px; height: 44px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 12px; font-size: 20px; font-weight: 500;
+            background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0;
+            transition: all 0.2s; cursor: pointer;
+            user-select: none;
+        }
+        .ctrl-btn:hover { background: #f1f5f9; color: #0f172a; border-color: #cbd5e1; }
+        .ctrl-btn:active { transform: scale(0.95); }
+        .ctrl-btn.disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+
+        /* 自定义滚动条 */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.2); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(99, 102, 241, 0.4); }
+    </style>
+    {% include 'aichat/_header_css.html' %}
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 sm:p-6 lg:p-8 relative overflow-x-hidden">
+
+    <div class="fixed top-[-10%] left-[-5%] w-[600px] h-[600px] bg-glow-1 blur-[80px] pointer-events-none z-0"></div>
+    <div class="fixed bottom-[-15%] right-[-5%] w-[700px] h-[700px] bg-glow-2 blur-[80px] pointer-events-none z-0"></div>
+
+    <div class="premium-canvas w-full max-w-[1080px] min-h-[600px] flex flex-col md:flex-row relative z-10">
+        
+        <aside class="w-full md:w-[280px] lg:w-[320px] bg-slate-50 border-r border-slate-100/80 relative overflow-hidden flex flex-col">
+            <div class="absolute inset-0 bg-grid-pattern pointer-events-none"></div>
+            
+            <div class="p-8 relative z-10 flex-1 flex flex-col">
+                <div class="flex items-center gap-3 mb-12">
+                    <div class="w-10 h-10 rounded-[10px] bg-gradient-to-br from-brand to-brand-accent p-[1px] shadow-md shadow-brand/20">
+                        <div class="w-full h-full bg-white rounded-[9px] flex items-center justify-center text-brand">
+                            <svg viewBox="0 0 24 24" fill="none" class="w-5 h-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="4"></circle>
+                                <line x1="21.17" y1="8" x2="12" y2="8"></line><line x1="3.95" y1="6.06" x2="8.54" y2="14"></line><line x1="10.88" y1="21.94" x2="15.46" y2="14"></line>
+                            </svg>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-[18px] font-extrabold tracking-tight text-slate-900 leading-none">TalentScope</div>
+                        <div class="text-[11px] text-brand font-bold tracking-wide mt-1">面试准备流程</div>
+                    </div>
+                </div>
+
+                <div class="relative ml-2 flex-1">
+                    <div class="absolute left-[15px] top-[24px] bottom-[40px] w-[2px] bg-slate-200/60 rounded-full"></div>
+                    <div class="absolute left-[15px] top-[24px] h-[55%] w-[2px] bg-emerald-400 rounded-full shadow-[0_0_8px_rgba(52,211,153,0.4)]"></div>
+
+                    <div class="space-y-8 relative">
+                        <div class="flex items-start gap-4">
+                            <div class="relative z-10 w-8 h-8 rounded-full bg-emerald-100 text-emerald-500 border border-emerald-200 flex items-center justify-center flex-shrink-0 shadow-sm">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
+                            </div>
+                            <div class="pt-1.5">
+                                <h4 class="text-[14px] font-bold text-slate-700 leading-none">设备检测</h4>
+                                <p class="text-[12px] text-slate-400 mt-1">状态正常</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start gap-4">
+                            <div class="relative z-10 w-8 h-8 rounded-full bg-emerald-100 text-emerald-500 border border-emerald-200 flex items-center justify-center flex-shrink-0 shadow-sm">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
+                            </div>
+                            <div class="pt-1.5">
+                                <h4 class="text-[14px] font-bold text-slate-700 leading-none">岗位选择</h4>
+                                <p class="text-[12px] text-slate-400 mt-1">已锁定岗位</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start gap-4">
+                            <div class="relative z-10 w-8 h-8 rounded-full bg-brand text-white border-2 border-brand-light flex items-center justify-center flex-shrink-0 shadow-[0_0_12px_rgba(99,102,241,0.4)]">
+                                <div class="absolute inset-0 rounded-full border border-brand/50 animate-pulse-slow scale-150"></div>
+                                <span class="text-[13px] font-bold">3</span>
+                            </div>
+                            <div class="pt-1.5">
+                                <h4 class="text-[15px] font-extrabold text-brand leading-none">题型配置</h4>
+                                <p class="text-[12px] text-brand/70 mt-1 font-medium">当前环节</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start gap-4">
+                            <div class="relative z-10 w-8 h-8 rounded-full bg-white text-slate-400 border border-slate-200 flex items-center justify-center flex-shrink-0">
+                                <span class="text-[13px] font-bold">4</span>
+                            </div>
+                            <div class="pt-1.5">
+                                <h4 class="text-[14px] font-bold text-slate-400 leading-none">正式面试</h4>
+                                <p class="text-[12px] text-slate-300 mt-1">即将开始</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <a href="{% url 'logout' %}" class="mt-8 flex items-center gap-3 px-4 py-3 rounded-[14px] text-[14px] font-semibold text-slate-500 hover:bg-slate-100/80 hover:text-slate-700 transition-all -mx-1">
+                    <span class="w-7 h-7 rounded-lg flex items-center justify-center bg-white border border-slate-200/80 text-slate-500 shadow-sm flex-shrink-0">
+                        <i class="fa fa-long-arrow-left text-[13px]"></i>
+                    </span>
+                    返回登录/注册
+                </a>
+
+                <div class="mt-4 bg-white/60 rounded-xl p-4 border border-slate-100 backdrop-blur-sm animate-float">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="w-2 h-2 rounded-full bg-emerald-400"></div>
+                        <span class="text-[11px] font-bold text-slate-500 tracking-wider uppercase">Question Configuration</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                        <div class="w-[75%] h-full bg-gradient-to-r from-emerald-300 to-emerald-500 rounded-full"></div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <main class="flex-1 p-8 sm:p-10 lg:p-12 flex flex-col justify-center bg-white">
+            
+            <div class="max-w-2xl mx-auto w-full animate-fade-in">
+                
+                <div class="mb-8 border-b border-slate-100 pb-6">
+                    <h1 class="text-[26px] font-extrabold text-slate-900 tracking-tight flex items-center gap-3">
+                        面试题型配置
+                    </h1>
+                    <p class="text-[14px] text-slate-500 mt-2 leading-relaxed">
+                        根据您的偏好设定基础考察与简历深挖的比例。系统将由浅入深，全方位评估您的专业能力。
+                    </p>
+                </div>
+
+                {% if messages %}
+                    <div class="mb-6 space-y-2 animate-fade-in delay-1">
+                        {% for message in messages %}
+                            <div class="rounded-xl border px-4 py-3 text-[13px] font-medium flex items-start gap-2 {% if message.tags == 'success' %}border-emerald-200 bg-emerald-50 text-emerald-700{% else %}border-amber-200 bg-amber-50 text-amber-700{% endif %}">
+                                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                <span>{{ message }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <form method="post" class="space-y-6">
+                    {% csrf_token %}
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 animate-fade-in delay-1">
+                        
+                        <div class="setting-card card-blue">
+                            <div class="mb-5">
+                                <h3 class="text-[15px] font-bold text-slate-900">专业基础题</h3>
+                                <p class="text-[12px] text-slate-500 mt-0.5">考察核心知识储备</p>
+                            </div>
+                            
+                            <div class="flex items-center justify-between bg-slate-50 p-2 rounded-2xl border border-slate-100">
+                                <button type="button" class="ctrl-btn" onclick="updateCount('knowledge', -1)">-</button>
+                                <input type="number" name="knowledge_count" id="knowledge-count" min="0" max="20" value="{{ question_settings.knowledge_count|default:'5' }}" class="w-20 bg-transparent text-center text-[22px] font-bold text-slate-800 focus:outline-none" oninput="manualInput('knowledge')">
+                                <button type="button" class="ctrl-btn" onclick="updateCount('knowledge', 1)">+</button>
+                            </div>
+                        </div>
+
+                        <div class="setting-card card-amber">
+                            <div class="mb-5">
+                                <h3 class="text-[15px] font-bold text-slate-900">简历深挖题</h3>
+                                <p class="text-[12px] text-slate-500 mt-0.5">基于经历深度追问</p>
+                            </div>
+                            
+                            <div class="flex items-center justify-between bg-slate-50 p-2 rounded-2xl border border-slate-100">
+                                <button type="button" class="ctrl-btn" onclick="updateCount('resume', -1)">-</button>
+                                <input type="number" name="resume_count" id="resume-count" min="0" max="20" value="{{ question_settings.resume_count|default:'5' }}" class="w-20 bg-transparent text-center text-[22px] font-bold text-slate-800 focus:outline-none" oninput="manualInput('resume')">
+                                <button type="button" class="ctrl-btn" onclick="updateCount('resume', 1)">+</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white via-slate-50/80 to-indigo-50/50 p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 shadow-[0_8px_32px_-12px_rgba(99,102,241,0.12)] ring-1 ring-brand/5 animate-fade-in delay-2">
+                        <div class="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-brand/10 blur-2xl"></div>
+                        <div class="pointer-events-none absolute -bottom-10 left-1/3 h-24 w-40 rounded-full bg-amber-200/20 blur-2xl"></div>
+                        <div class="relative flex items-center gap-4">
+                            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-brand/15 bg-white shadow-sm text-brand">
+                                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+                            </div>
+                            <div>
+                                <p class="mb-1 text-[13px] font-medium text-slate-500">本次面试预估总题量</p>
+                                <div class="flex items-end gap-2">
+                                    <span class="bg-gradient-to-r from-brand to-brand-accent bg-clip-text text-4xl font-extrabold leading-none text-transparent tabular-nums" id="total-count">10</span>
+                                    <span class="mb-0.5 text-[15px] font-semibold text-slate-600">道题</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="relative flex w-full flex-col gap-2 border-t border-slate-200/60 pt-4 sm:w-auto sm:border-0 sm:pt-0 sm:text-right">
+                            <p class="text-[12px] font-medium text-slate-500">生成顺序</p>
+                            <div class="flex flex-wrap items-center gap-2 text-[13px] font-bold sm:justify-end">
+                                <span class="inline-flex items-center rounded-lg border border-blue-100 bg-blue-50/90 px-2.5 py-1.5 text-blue-700 shadow-sm"><span id="knowledge-label">5</span>&nbsp;基础</span>
+                                <svg class="h-4 w-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                                <span class="inline-flex items-center rounded-lg border border-amber-100 bg-amber-50/90 px-2.5 py-1.5 text-amber-800 shadow-sm"><span id="resume-label">5</span>&nbsp;简历</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col-reverse sm:flex-row items-center justify-between pt-6 mt-6 border-t border-slate-100 gap-4 animate-fade-in delay-3">
+                        <a href="{% url 'position_select' %}" class="w-full sm:w-auto px-6 py-3.5 rounded-xl text-[14px] font-bold text-slate-600 bg-slate-50 border border-slate-200 hover:bg-slate-100 hover:text-slate-900 transition-colors flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg> 返回岗位选择
+                        </a>
+                        
+                        <button type="submit" class="w-full sm:w-auto relative overflow-hidden px-8 py-3.5 bg-brand hover:bg-brand-hover text-white rounded-xl text-[15px] font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] shadow-[0_6px_20px_-4px_rgba(99,102,241,0.4)]">
+                            <div class="btn-shimmer"></div>
+                            <span class="relative z-10 flex items-center gap-2">
+                                确认并开始面试 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                            </span>
+                        </button>
+                    </div>
+
+                </form>
+            </div>
+        </main>
+    </div>
+
+    {% include 'aichat/_header_js.html' %}
+    <script>
+        const MAX_VAL = 20;
+        const MIN_VAL = 0;
+
+        function updateTotals() {
+            const kInput = document.getElementById('knowledge-count');
+            const rInput = document.getElementById('resume-count');
+            
+            const k = parseInt(kInput.value) || 0;
+            const r = parseInt(rInput.value) || 0;
+            
+            document.getElementById('total-count').textContent = k + r;
+            document.getElementById('knowledge-label').textContent = k;
+            document.getElementById('resume-label').textContent = r;
+            
+            // Update button states
+            updateButtonStates('knowledge', k);
+            updateButtonStates('resume', r);
+        }
+
+        function updateButtonStates(type, val) {
+            const wrapper = document.getElementById(type + '-count').parentElement;
+            const btnMinus = wrapper.children[0];
+            const btnPlus = wrapper.children[2];
+            
+            if (val <= MIN_VAL) btnMinus.classList.add('disabled');
+            else btnMinus.classList.remove('disabled');
+            
+            if (val >= MAX_VAL) btnPlus.classList.add('disabled');
+            else btnPlus.classList.remove('disabled');
+        }
+
+        function updateCount(type, delta) {
+            const input = document.getElementById(type + '-count');
+            let val = parseInt(input.value) || 0;
+            val += delta;
+            
+            if (val < MIN_VAL) val = MIN_VAL;
+            if (val > MAX_VAL) val = MAX_VAL;
+            
+            input.value = val;
+            updateTotals();
+        }
+
+        function manualInput(type) {
+            const input = document.getElementById(type + '-count');
+            let val = parseInt(input.value);
+            
+            if (isNaN(val) || val < MIN_VAL) input.value = MIN_VAL;
+            if (val > MAX_VAL) input.value = MAX_VAL;
+            
+            updateTotals();
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', updateTotals);
+    </script>
+</body>
+</html>

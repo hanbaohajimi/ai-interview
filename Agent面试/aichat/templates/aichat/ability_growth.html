@@ -1,0 +1,554 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>能力成长曲线 - TalentScope</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { 
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    },
+                    colors: {
+                        brand: {
+                            DEFAULT: '#6366f1', 
+                            hover: '#4f46e5',   
+                            light: '#e0e7ff',   
+                            accent: '#8b5cf6',  
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 4s ease-in-out infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; background-color: #f8fafc; overflow: hidden; }
+        
+        /* 全局背景与光晕 */
+        .bg-glow-1 { background: radial-gradient(circle, rgba(99, 102, 241, 0.12) 0%, rgba(99, 102, 241, 0) 70%); }
+        .bg-glow-2 { background: radial-gradient(circle, rgba(139, 92, 246, 0.08) 0%, rgba(139, 92, 246, 0) 70%); }
+        .bg-grid-pattern {
+            background-size: 20px 20px;
+            background-image: linear-gradient(to right, rgba(99,102,241,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(99,102,241,0.03) 1px, transparent 1px);
+        }
+
+        /* 核心画板 */
+        .premium-canvas {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(12px);
+            border-radius: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02), 0 20px 40px -10px rgba(99, 102, 241, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
+
+        /* 侧边栏导航项 */
+        .nav-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px 16px; border-radius: 14px;
+            color: #64748b; font-size: 14px; font-weight: 600;
+            transition: all 0.2s ease; cursor: pointer; text-decoration: none;
+        }
+        .nav-item:hover { background: rgba(241, 245, 249, 0.8); color: #334155; }
+        .nav-item.active {
+            background: #6366f1; color: #ffffff;
+            box-shadow: 0 4px 12px -2px rgba(99, 102, 241, 0.3);
+        }
+        .nav-item .icon-wrapper {
+            width: 28px; height: 28px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(255, 255, 255, 0.8); border: 1px solid rgba(226, 232, 240, 0.8);
+            color: inherit; transition: all 0.2s;
+        }
+        .nav-item.active .icon-wrapper { background: rgba(255,255,255,0.2); border-color: transparent; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; }
+        
+        /* 优雅的自定义滚动条 */
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; margin: 10px 0; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.25); border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(99, 102, 241, 0.5); }
+
+        /* 按钮流光 */
+        @keyframes btnShimmer {
+            0% { transform: translateX(-100%) skewX(-15deg); }
+            100% { transform: translateX(200%) skewX(-15deg); }
+        }
+        .btn-shimmer {
+            position: absolute; top: 0; left: 0; width: 30%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: btnShimmer 3s infinite;
+        }
+
+        /* 指标切换按钮样式 */
+        .metric-btn {
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .metric-btn.active {
+            color: #4f46e5;
+            background: #f0f4ff;
+            border-color: #c7d2fe;
+            box-shadow: 0 4px 12px -2px rgba(99, 102, 241, 0.15);
+        }
+        .metric-btn:hover:not(.active) {
+            border-color: #94a3b8;
+            color: #1e293b;
+            transform: translateY(-1px);
+        }
+
+        /* 悬浮数据卡片 */
+        .stat-card {
+            background: linear-gradient(145deg, #ffffff 0%, rgba(248, 250, 252, 0.6) 100%);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            border-radius: 20px;
+            padding: 20px;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 12px -6px rgba(15, 23, 42, 0.03);
+        }
+        .stat-card:hover {
+            box-shadow: 0 12px 28px -6px rgba(99, 102, 241, 0.12);
+            border-color: #c7d2fe;
+            transform: translateY(-2px);
+        }
+        .stat-glow {
+            position: absolute; top: -20px; right: -20px;
+            width: 80px; height: 80px; border-radius: 50%;
+            filter: blur(24px); opacity: 0.15; pointer-events: none; z-index: 0;
+        }
+
+        .chart-canvas-wrap {
+            background: rgba(255, 255, 255, 0.5);
+            border: 1px solid rgba(226, 232, 240, 0.6);
+            border-radius: 16px;
+            padding: 16px 16px 8px;
+            backdrop-filter: blur(8px);
+        }
+    </style>
+    {% include 'aichat/_header_css.html' %}
+</head>
+
+<body class="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+
+    <div class="fixed top-[-10%] left-[-5%] w-[600px] h-[600px] bg-glow-1 blur-[80px] pointer-events-none z-0"></div>
+    <div class="fixed bottom-[-15%] right-[-5%] w-[700px] h-[700px] bg-glow-2 blur-[80px] pointer-events-none z-0"></div>
+
+    <div class="premium-canvas w-full max-w-[1440px] h-[92vh] min-h-[660px] flex flex-col md:flex-row relative z-10 overflow-hidden">
+        
+        <aside class="w-full md:w-[260px] bg-slate-50 border-r border-slate-100/80 relative overflow-hidden flex flex-col flex-shrink-0 z-20">
+            <div class="absolute inset-0 bg-grid-pattern pointer-events-none"></div>
+            
+            <div class="p-6 relative z-10 flex-1 flex flex-col">
+                <div class="flex items-center gap-3 mb-8">
+                    <div class="w-9 h-9 rounded-[10px] bg-gradient-to-br from-brand to-brand-accent p-[1px] shadow-md shadow-brand/20">
+                        <div class="w-full h-full bg-white rounded-[9px] flex items-center justify-center text-brand">
+                            <svg viewBox="0 0 24 24" fill="none" class="w-5 h-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="4"></circle>
+                                <line x1="21.17" y1="8" x2="12" y2="8"></line><line x1="3.95" y1="6.06" x2="8.54" y2="14"></line><line x1="10.88" y1="21.94" x2="15.46" y2="14"></line>
+                            </svg>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-[17px] font-extrabold tracking-tight text-slate-900 leading-none">TalentScope</div>
+                        <div class="text-[10px] text-brand font-bold tracking-wide mt-1 uppercase">Enterprise Interview</div>
+                    </div>
+                </div>
+
+                <nav class="flex flex-col gap-2 flex-1">
+                    <a href="{% url 'device_check' %}" class="nav-item">
+                        <div class="icon-wrapper"><i class="fa fa-laptop"></i></div> 设备检测
+                    </a>
+                    <a href="{% url 'position_select' %}" class="nav-item">
+                        <div class="icon-wrapper"><i class="fa fa-briefcase"></i></div> 岗位选择
+                    </a>
+                    <a href="{% url 'question_setting' %}" class="nav-item">
+                        <div class="icon-wrapper"><i class="fa fa-sliders"></i></div> 题型设置
+                    </a>
+                    <a href="{% url 'chat' %}" class="nav-item">
+                        <div class="icon-wrapper"><i class="fa fa-microphone"></i></div> 面试大厅
+                    </a>
+                    <div class="h-px bg-slate-200/60 my-2 mx-2"></div>
+                    <a href="{% url 'resume' %}" class="nav-item">
+                        <div class="icon-wrapper"><i class="fa fa-file-text-o"></i></div> 我的简历
+                    </a>
+                    <a href="{% url 'interview_history' %}" class="nav-item active">
+                        <div class="icon-wrapper"><i class="fa fa-line-chart"></i></div> 历史记录
+                    </a>
+                    <a href="{% url 'logout' %}" class="nav-item">
+                        <div class="icon-wrapper"><i class="fa fa-long-arrow-left"></i></div> 返回登录/注册
+                    </a>
+                </nav>
+
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col bg-slate-50/40 w-full overflow-hidden relative rounded-r-[24px]">
+            
+            <div class="px-8 py-6 bg-white/80 backdrop-blur-xl border-b border-slate-100/80 flex flex-col md:flex-row md:items-center justify-between gap-4 flex-shrink-0 z-20 relative">
+                <div class="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
+                    <div class="absolute -top-10 -left-10 w-40 h-40 bg-brand/5 rounded-full blur-3xl"></div>
+                </div>
+
+                <div class="relative z-10 flex items-center gap-4">
+                    <a href="{% url 'interview_history' %}" class="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/60 flex items-center justify-center text-slate-500 hover:bg-white hover:text-brand hover:border-brand/30 transition-all shadow-[0_2px_8px_-2px_rgba(0,0,0,0.05)] active:scale-[0.96]" title="返回历史记录">
+                        <i class="fa fa-angle-left text-xl -ml-0.5"></i>
+                    </a>
+                    <div>
+                        <div class="flex items-center gap-2 mb-1">
+                            <h2 class="text-[22px] font-extrabold text-slate-900 tracking-tight">能力成长曲线</h2>
+                            <span class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-600 text-[10px] font-bold uppercase tracking-widest">Analytics</span>
+                        </div>
+                        <p class="text-[13px] text-slate-500 font-medium">基于已完成的面板数据，多维度展示您的核心能力变化趋势（最近 {{ growth_points|length }} 次）</p>
+                    </div>
+                </div>
+
+                <div class="relative z-10 flex items-center gap-2 bg-slate-50/80 p-1.5 rounded-[14px] border border-slate-100 shadow-[inset_0_1px_4px_rgba(0,0,0,0.02)]">
+                    <a href="{% url 'chat' %}" class="group relative overflow-hidden px-6 py-2.5 bg-gradient-to-r from-brand to-violet-600 hover:from-brand-hover hover:to-violet-700 text-white rounded-xl text-[13px] font-bold flex items-center justify-center gap-2 transition-all shadow-[0_4px_14px_-2px_rgba(99,102,241,0.4)] active:scale-[0.98] border border-white/10">
+                        <div class="btn-shimmer hidden group-hover:block"></div>
+                        <span class="relative z-10 flex items-center gap-1.5 tracking-wide">
+                            <i class="fa fa-play-circle text-[15px]"></i> 发起新面试
+                        </span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 animate-fade-in relative z-0 custom-scrollbar block">
+                <div class="w-full max-w-[1200px] mx-auto pb-12">
+                    
+                    {% if latest_point %}
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mb-6">
+                        <div class="stat-card">
+                            <div class="stat-glow bg-slate-500"></div>
+                            <div class="relative z-10">
+                                <div class="text-[12px] font-bold tracking-wide text-slate-500 mb-2 uppercase">最新总体评分</div>
+                                <div class="text-[32px] font-black text-slate-900 leading-none">{{ latest_point.overall_score|floatformat:1 }}</div>
+                                <div class="text-[11px] font-medium text-slate-400 mt-2.5 bg-white/50 inline-block px-2 py-0.5 rounded border border-slate-100">日期: {{ latest_point.label }}</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-glow bg-indigo-500"></div>
+                            <div class="relative z-10">
+                                <div class="text-[12px] font-bold tracking-wide text-slate-500 mb-2 uppercase flex items-center gap-1.5"><i class="fa fa-code text-indigo-400"></i> 技术能力</div>
+                                <div class="text-[32px] font-black text-indigo-600 leading-none">{{ latest_point.technical_competency|floatformat:1 }}</div>
+                                <div class="text-[11px] font-mono text-slate-400 mt-2.5 bg-white/50 inline-block px-2 py-0.5 rounded border border-slate-100">ID: {{ latest_point.session_id|slice:":8" }}...</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-glow bg-emerald-500"></div>
+                            <div class="relative z-10">
+                                <div class="text-[12px] font-bold tracking-wide text-slate-500 mb-2 uppercase flex items-center gap-1.5"><i class="fa fa-comments-o text-emerald-400"></i> 沟通能力</div>
+                                <div class="text-[32px] font-black text-emerald-600 leading-none">{{ latest_point.communication_skills|floatformat:1 }}</div>
+                                <div class="text-[11px] font-mono text-slate-400 mt-2.5 bg-white/50 inline-block px-2 py-0.5 rounded border border-slate-100">ID: {{ latest_point.session_id|slice:":8" }}...</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-glow bg-amber-500"></div>
+                            <div class="relative z-10">
+                                <div class="text-[12px] font-bold tracking-wide text-slate-500 mb-2 uppercase flex items-center gap-1.5"><i class="fa fa-lightbulb-o text-amber-400"></i> 解题能力</div>
+                                <div class="text-[32px] font-black text-amber-500 leading-none">{{ latest_point.problem_solving|floatformat:1 }}</div>
+                                <div class="text-[11px] font-mono text-slate-400 mt-2.5 bg-white/50 inline-block px-2 py-0.5 rounded border border-slate-100">ID: {{ latest_point.session_id|slice:":8" }}...</div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="bg-white rounded-[24px] border border-slate-200/80 shadow-[0_4px_20px_-6px_rgba(15,23,42,0.04)] overflow-hidden relative">
+                        {% if growth_points %}
+                        
+                        <div class="px-6 py-5 border-b border-slate-100 flex flex-wrap items-center justify-between bg-slate-50/50 gap-4">
+                            <div class="flex items-center gap-2.5 text-[15px] font-extrabold text-slate-800 tracking-tight">
+                                <i class="fa fa-area-chart text-brand text-lg"></i> 趋势可视化分析
+                            </div>
+                            
+                            <div class="flex flex-wrap items-center gap-2 bg-white p-1.5 rounded-[14px] border border-slate-200/60 shadow-sm">
+                                <button type="button" class="metric-btn active inline-flex items-center px-4 py-2 text-[13px] font-bold text-slate-500 bg-transparent rounded-xl" data-metric="overall_score">
+                                    <div class="w-2 h-2 rounded-full bg-slate-800 mr-2"></div>综合
+                                </button>
+                                <button type="button" class="metric-btn inline-flex items-center px-4 py-2 text-[13px] font-bold text-slate-500 bg-transparent rounded-xl" data-metric="technical_competency">
+                                    <div class="w-2 h-2 rounded-full bg-indigo-600 mr-2"></div>技术
+                                </button>
+                                <button type="button" class="metric-btn inline-flex items-center px-4 py-2 text-[13px] font-bold text-slate-500 bg-transparent rounded-xl" data-metric="communication_skills">
+                                    <div class="w-2 h-2 rounded-full bg-emerald-500 mr-2"></div>沟通
+                                </button>
+                                <button type="button" class="metric-btn inline-flex items-center px-4 py-2 text-[13px] font-bold text-slate-500 bg-transparent rounded-xl" data-metric="problem_solving">
+                                    <div class="w-2 h-2 rounded-full bg-amber-500 mr-2"></div>解题
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="p-6 pb-2">
+                            <div class="chart-canvas-wrap">
+                                <div class="h-[380px] w-full">
+                                    <canvas id="growthChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="px-6 py-5">
+                            <div class="text-[12px] font-extrabold text-slate-500 uppercase tracking-widest mb-3 flex items-center gap-2">
+                                <i class="fa fa-table"></i> 历史评测数据表
+                            </div>
+                            <div class="overflow-x-auto rounded-xl border border-slate-200/80 shadow-sm">
+                                <table class="min-w-full text-[13px] text-left">
+                                    <thead class="bg-slate-50/80 border-b border-slate-200/80">
+                                        <tr class="text-slate-500">
+                                            <th class="py-3.5 px-4 font-bold tracking-wider">序号</th>
+                                            <th class="py-3.5 px-4 font-bold tracking-wider">评测日期</th>
+                                            <th class="py-3.5 px-4 font-bold tracking-wider">会话 ID</th>
+                                            <th class="py-3.5 px-4 font-bold tracking-wider">总体评分</th>
+                                            <th class="py-3.5 px-4 font-bold tracking-wider">技术能力</th>
+                                            <th class="py-3.5 px-4 font-bold tracking-wider">沟通表达</th>
+                                            <th class="py-3.5 px-4 font-bold tracking-wider">解题思维</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="text-slate-700 bg-white divide-y divide-slate-100">
+                                        {% for point in growth_points %}
+                                        <tr class="hover:bg-slate-50/50 transition-colors">
+                                            <td class="py-3.5 px-4 font-mono text-slate-400">{{ point.index }}</td>
+                                            <td class="py-3.5 px-4 font-medium">{{ point.label }}</td>
+                                            <td class="py-3.5 px-4 font-mono text-[12px]">{{ point.session_id|slice:":8" }}</td>
+                                            <td class="py-3.5 px-4 font-extrabold text-slate-900">{{ point.overall_score|floatformat:1 }}</td>
+                                            <td class="py-3.5 px-4 font-bold text-indigo-600">{{ point.technical_competency|floatformat:1 }}</td>
+                                            <td class="py-3.5 px-4 font-bold text-emerald-600">{{ point.communication_skills|floatformat:1 }}</td>
+                                            <td class="py-3.5 px-4 font-bold text-amber-500">{{ point.problem_solving|floatformat:1 }}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        {% else %}
+                        <div class="px-6 py-24 text-center flex flex-col items-center">
+                            <div class="w-20 h-20 rounded-[20px] bg-slate-50 border border-slate-100 flex items-center justify-center mb-6 shadow-sm">
+                                <i class="fa fa-line-chart text-3xl text-slate-300"></i>
+                            </div>
+                            <h2 class="text-[18px] font-extrabold text-slate-800 mb-2">还没有可绘制的成长数据</h2>
+                            <p class="text-[14px] text-slate-500 mb-8 max-w-sm">至少完成一场 AI 面试并生成报告后，系统将自动在这里为您绘制多维度的能力成长曲线。</p>
+                            <a href="{% url 'chat' %}" class="group relative overflow-hidden px-8 py-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-[14px] font-bold flex items-center justify-center gap-2 transition-all shadow-md active:scale-[0.98]">
+                                <span class="relative z-10 flex items-center gap-2 tracking-wide">
+                                    <i class="fa fa-play-circle text-lg"></i> 立即发起面试
+                                </span>
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                </div>
+            </div>
+        </main>
+    </div>
+
+    {{ chart_points|json_script:"growth-data" }}
+
+    {% include 'aichat/_header_js.html' %}
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const growthDataElement = document.getElementById('growth-data');
+            const growthData = growthDataElement ? JSON.parse(growthDataElement.textContent) : [];
+            const ctx = document.getElementById('growthChart');
+            const metricButtons = Array.from(document.querySelectorAll('.metric-btn'));
+
+            if (!ctx || !growthData.length) return;
+
+            // 渐变生成器
+            function createGradient(baseColor) {
+                const gradient = ctx.getContext('2d').createLinearGradient(0, 0, 0, 400);
+                if (baseColor === '#1e293b') { // 整体 - Slate 800
+                    gradient.addColorStop(0, 'rgba(30, 41, 59, 0.25)');
+                    gradient.addColorStop(1, 'rgba(30, 41, 59, 0.02)');
+                } else if (baseColor === '#4f46e5') { // 技术 - Indigo
+                    gradient.addColorStop(0, 'rgba(79, 70, 229, 0.25)');
+                    gradient.addColorStop(1, 'rgba(79, 70, 229, 0.02)');
+                } else if (baseColor === '#10b981') { // 沟通 - Emerald
+                    gradient.addColorStop(0, 'rgba(16, 185, 129, 0.25)');
+                    gradient.addColorStop(1, 'rgba(16, 185, 129, 0.02)');
+                } else { // 解题 - Amber
+                    gradient.addColorStop(0, 'rgba(245, 158, 11, 0.25)');
+                    gradient.addColorStop(1, 'rgba(245, 158, 11, 0.02)');
+                }
+                return gradient;
+            }
+
+            const metricConfig = {
+                overall_score: {
+                    label: '总体评分',
+                    color: '#1e293b',
+                    background: '#1e293b',
+                    borderWidth: 3,
+                    pointRadius: 4,
+                    pointHoverRadius: 7,
+                },
+                technical_competency: {
+                    label: '技术能力',
+                    color: '#4f46e5',
+                    background: '#4f46e5',
+                    borderWidth: 3,
+                    pointRadius: 4,
+                    pointHoverRadius: 7,
+                },
+                communication_skills: {
+                    label: '沟通表达',
+                    color: '#10b981',
+                    background: '#10b981',
+                    borderWidth: 3,
+                    pointRadius: 4,
+                    pointHoverRadius: 7,
+                },
+                problem_solving: {
+                    label: '解题思维',
+                    color: '#f59e0b',
+                    background: '#f59e0b',
+                    borderWidth: 3,
+                    pointRadius: 4,
+                    pointHoverRadius: 7,
+                }
+            };
+
+            const labels = growthData.map(item => item.label);
+            const chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: metricConfig.overall_score.label,
+                        data: growthData.map(item => item.overall_score),
+                        borderColor: metricConfig.overall_score.color,
+                        backgroundColor: createGradient(metricConfig.overall_score.background),
+                        borderWidth: metricConfig.overall_score.borderWidth,
+                        fill: true,
+                        tension: 0.35, // 贝塞尔曲线平滑度
+                        pointRadius: metricConfig.overall_score.pointRadius,
+                        pointHoverRadius: metricConfig.overall_score.pointHoverRadius,
+                        pointBackgroundColor: '#ffffff',
+                        pointBorderWidth: 2,
+                        pointBorderColor: metricConfig.overall_score.color,
+                        pointHitRadius: 20,
+                        cubicInterpolationMode: 'monotone'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                            displayColors: false,
+                            padding: 14,
+                            titleColor: '#f8fafc',
+                            bodyColor: '#e2e8f0',
+                            titleFont: { size: 13, family: 'Inter', weight: '700' },
+                            bodyFont: { size: 14, family: 'Inter', weight: '600' },
+                            cornerRadius: 8,
+                            callbacks: {
+                                label(context) {
+                                    return `${context.dataset.label} : ${Number(context.parsed.y).toFixed(1)} 分`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            min: 0,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: '能力评分 (分)',
+                                color: '#64748b',
+                                font: { size: 12, family: 'Inter', weight: '700' },
+                                padding: { bottom: 12 }
+                            },
+                            ticks: {
+                                stepSize: 20,
+                                color: '#94a3b8',
+                                font: { family: 'Inter', weight: '600' },
+                                padding: 10
+                            },
+                            grid: {
+                                color: 'rgba(226, 232, 240, 0.6)',
+                                drawBorder: false,
+                                borderDash: [4, 4]
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: false
+                            },
+                            ticks: {
+                                color: '#94a3b8',
+                                font: { family: 'Inter', weight: '600' },
+                                maxRotation: 0,
+                                minRotation: 0,
+                                autoSkip: true,
+                                maxTicksLimit: 10,
+                                padding: 8
+                            },
+                            grid: {
+                                display: false,
+                                drawBorder: false
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 切换数据视图逻辑
+            function setActiveMetric(metricKey) {
+                const config = metricConfig[metricKey];
+                if (!config) return;
+
+                // 更新 Chart 数据
+                chart.data.datasets[0].label = config.label;
+                chart.data.datasets[0].data = growthData.map(item => item[metricKey]);
+                chart.data.datasets[0].borderColor = config.color;
+                chart.data.datasets[0].backgroundColor = createGradient(config.background);
+                chart.data.datasets[0].borderWidth = config.borderWidth;
+                chart.data.datasets[0].pointRadius = config.pointRadius;
+                chart.data.datasets[0].pointHoverRadius = config.pointHoverRadius;
+                chart.data.datasets[0].pointBorderColor = config.color;
+                chart.update();
+
+                // 更新按钮外观
+                metricButtons.forEach(button => {
+                    if (button.dataset.metric === metricKey) {
+                        button.classList.add('active');
+                        button.classList.remove('bg-transparent');
+                    } else {
+                        button.classList.remove('active');
+                        button.classList.add('bg-transparent');
+                    }
+                });
+            }
+
+            metricButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    setActiveMetric(this.dataset.metric);
+                });
+            });
+        });
+    </script>
+</body>
+</html>

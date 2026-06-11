@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+
+# Django / local db
+db.sqlite3
+
+# media & outputs
+media/
+output/
+aichat/inter/output/
+
+# IDE
+.idea/
+
+# Environment
+.env
+
+# system
+.DS_Store
+Thumbs.db
+
+# Claude
+.claude/

@@ -1,0 +1,340 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的简历 - TalentScope</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', system-ui, sans-serif; }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .card-section {
+            background: white; border: 1px solid #e2e8f0; border-radius: 20px;
+            overflow: hidden; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+        }
+
+        /* ✨ 高级定制 A4 简历展示 (蓝紫色科技商务风) */
+        .resume-formal-container {
+            background: #ffffff;
+            /* 基础阴影之上叠加极淡的蓝紫色光晕 */
+            box-shadow: 0 15px 35px -10px rgba(79, 70, 229, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+            border: 1px solid #f8fafc;
+            border-radius: 8px;
+            padding: 60px 70px;
+            max-width: 850px;
+            margin: 0 auto;
+            color: #0f172a;
+            font-family: 'Times New Roman', SimSun, 'Songti SC', serif;
+            line-height: 1.6;
+            min-height: 900px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 顶部蓝紫渐变装饰边 (科技感) */
+        .resume-formal-container::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+            background: linear-gradient(90deg, #4f46e5, #8b5cf6, #4f46e5);
+        }
+
+        @media (max-width: 640px) { .resume-formal-container { padding: 30px 20px; } }
+
+        .resume-formal-container h1 { text-align: center; font-size: 26pt; font-weight: bold; margin-bottom: 8px; letter-spacing: 2px; }
+        .resume-formal-container h1 + p, .resume-formal-container h1 + p + p { text-align: center; font-size: 11pt; margin-bottom: 4px; color: #475569; }
+        
+        /* 突出显示的二级标题 */
+        .resume-formal-container h2 { 
+            font-size: 14pt; font-weight: bold; margin-top: 28px; margin-bottom: 12px; padding-bottom: 4px; 
+            text-transform: uppercase; border-bottom: 1.5px solid #e0e7ff; position: relative; 
+            color: #4f46e5; /* 使用深蓝紫色标出，重点突出 */
+            letter-spacing: 0.5px;
+        }
+        /* 标题下方的蓝紫色专属强调线 */
+        .resume-formal-container h2::after {
+            content: ''; position: absolute; bottom: -1.5px; left: 0; width: 45px; height: 2px; 
+            background: linear-gradient(90deg, #4f46e5, #8b5cf6); 
+            border-radius: 2px;
+        }
+
+        .resume-formal-container h3 { font-size: 12pt; font-weight: bold; margin-top: 16px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: baseline; }
+        .resume-formal-container h3 .date { font-weight: normal; font-size: 11pt; color: #475569; font-family: 'Inter', sans-serif; }
+        .resume-formal-container p { font-size: 11pt; margin-bottom: 6px; text-align: justify; }
+        
+        .resume-formal-container ul { list-style-type: none; padding-left: 0; margin-bottom: 12px; }
+        .resume-formal-container li { font-size: 11pt; margin-bottom: 4px; text-align: justify; position: relative; padding-left: 18px; }
+        /* 列表项的靛蓝色圆点 */
+        .resume-formal-container li::before { content: '•'; position: absolute; left: 0; top: 0; font-size: 14pt; color: #6366f1; line-height: 1; }
+        .resume-formal-container strong { font-weight: bold; color: #020617; }
+    </style>
+    {% include 'aichat/_header_css.html' %}
+</head>
+
+<body class="bg-slate-50 min-h-screen flex flex-col">
+    {% with active_nav='resume' %}{% include 'aichat/_header.html' %}{% endwith %}
+
+    <main class="flex-grow max-w-4xl mx-auto w-full px-4 sm:px-6 py-5">
+        <div class="mb-4 flex items-center justify-between">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-900 tracking-tight">我的简历</h2>
+                <p class="text-sm text-slate-500 mt-1">一份结构清晰的专业简历能提升 AI 面试的精准度</p>
+            </div>
+            {% if resume_content %}
+            <div class="flex items-center space-x-3">
+                <button id="btn-eval-resume" class="px-4 py-2 bg-gradient-to-r from-indigo-500 to-violet-500 hover:from-indigo-600 hover:to-violet-600 text-white text-sm font-bold rounded-lg transition-all shadow-md shadow-indigo-200 flex items-center transform hover:-translate-y-0.5">
+                    <i class="fa fa-magic mr-1.5"></i>AI 简历体检
+                </button>
+                <a href="{% url 'resume_edit' %}" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg transition-colors shadow-sm">
+                    <i class="fa fa-pencil-square-o mr-1.5"></i>编辑简历
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if resume_content %}
+        <div id="evaluation-panel" class="hidden mb-8 transform transition-all duration-500 ease-out opacity-0 translate-y-4">
+            <div class="bg-white rounded-2xl p-6 md:p-8 border border-indigo-100 shadow-xl shadow-indigo-50/50 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-indigo-50 to-violet-50 rounded-full blur-3xl -mr-20 -mt-20 z-0"></div>
+                <div class="relative z-10">
+                    <div class="flex items-center justify-between mb-6 pb-5 border-b border-slate-100">
+                        <div class="flex items-center">
+                            <div class="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center mr-3 shadow-inner border border-indigo-100">
+                                <i class="fa fa-bar-chart text-indigo-500 text-lg"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold text-slate-800">AI 简历深度评估报告</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">基于大模型对您经历的解析与HR视角的审视</p>
+                            </div>
+                        </div>
+                        <div class="flex flex-col items-end">
+                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">综合推荐指数</span>
+                            <div class="flex items-baseline">
+                                <span class="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-violet-600 leading-none tracking-tighter" id="eval-score">--</span>
+                                <span class="text-sm font-bold text-slate-400 ml-1">/100</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-emerald-50/60 rounded-xl p-5 border border-emerald-100/60">
+                            <h4 class="text-[13.5px] font-bold text-emerald-700 mb-3 flex items-center"><i class="fa fa-thumbs-up mr-2"></i>核心闪光点</h4>
+                            <div id="eval-strengths" class="space-y-3"></div>
+                        </div>
+                        <div class="bg-rose-50/60 rounded-xl p-5 border border-rose-100/60">
+                            <h4 class="text-[13.5px] font-bold text-rose-600 mb-3 flex items-center"><i class="fa fa-bullseye mr-2"></i>待补充/提升</h4>
+                            <div id="eval-weaknesses" class="space-y-3"></div>
+                        </div>
+                        <div class="bg-indigo-50/60 rounded-xl p-5 border border-indigo-100/60">
+                            <h4 class="text-[13.5px] font-bold text-indigo-700 mb-3 flex items-center"><i class="fa fa-lightbulb-o mr-2"></i>专家修改建议</h4>
+                            <div id="eval-suggestions" class="space-y-3"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <textarea id="raw-resume-data" style="display: none;">{{ resume_content }}</textarea>
+        <div id="rendered-resume" class="resume-formal-container"></div>
+        {% else %}
+        <div class="card-section p-12 text-center py-20">
+            <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="fa fa-file-text-o text-2xl text-slate-400"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 mb-2">暂无简历内容</h3>
+            <p class="text-sm text-slate-500 mb-6 max-w-xs mx-auto">请先创建您的简历档案，以便 TalentScope 能够根据您的经历生成个性化问题。</p>
+            <a href="{% url 'resume_edit' %}" class="inline-flex items-center px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg transition-colors shadow-sm">
+                <i class="fa fa-plus mr-1.5"></i>创建简历
+            </a>
+        </div>
+        {% endif %}
+    </main>
+
+    <div id="eval-loading" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl flex flex-col items-center max-w-sm w-full mx-4 border border-indigo-100">
+            <div class="relative w-16 h-16 mb-6">
+                <div class="absolute inset-0 border-4 border-indigo-100 rounded-full"></div>
+                <div class="absolute inset-0 border-4 border-indigo-500 rounded-full border-t-transparent animate-spin"></div>
+                <i class="fa fa-magic absolute inset-0 flex items-center justify-center text-indigo-500 text-xl animate-pulse"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800 mb-2">AI 正在深度扫描您的简历</h3>
+            <p class="text-sm text-slate-500 text-center leading-relaxed">正在从专业 HR 视角分析您的项目经验、排版结构与核心竞争力，请稍候...</p>
+        </div>
+    </div>
+
+    {% if resume_content %}<form style="display:none;">{% csrf_token %}</form>{% endif %}
+
+    {% include 'aichat/_header_js.html' %}
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const rawDataEl = document.getElementById('raw-resume-data');
+            const renderTarget = document.getElementById('rendered-resume');
+            if (rawDataEl && renderTarget) {
+                renderTarget.innerHTML = parseFormalMarkdown(rawDataEl.value);
+            }
+
+            const evalBtn = document.getElementById('btn-eval-resume');
+            const loadingModal = document.getElementById('eval-loading');
+            const evalPanel = document.getElementById('evaluation-panel');
+            if (evalBtn && rawDataEl) {
+                evalBtn.addEventListener('click', async function () {
+                    const resumeContent = rawDataEl.value;
+                    if (!resumeContent || resumeContent.trim() === '') {
+                        alert('您的简历内容为空！');
+                        return;
+                    }
+                    loadingModal.classList.remove('hidden');
+                    try {
+                        const csrfInput = document.querySelector('[name=csrfmiddlewaretoken]');
+                        const csrfToken = csrfInput ? csrfInput.value : '';
+                        const response = await fetch('{% url "evaluate_resume_api" %}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': csrfToken
+                            },
+                            body: JSON.stringify({ resume_content: resumeContent })
+                        });
+                        const data = await response.json();
+                        if (data.success && data.evaluation) {
+                            const ev = data.evaluation;
+                            document.getElementById('eval-score').innerText = ev.score || '--';
+                            const appendRecommendationContent = (container, text) => {
+                                const value = text == null ? '' : String(text);
+                                const pattern = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>()]+)/g;
+                                let lastIndex = 0;
+                                let match;
+                                const appendText = (target, raw) => {
+                                    const segments = String(raw).split('\n');
+                                    segments.forEach((segment, index) => {
+                                        if (segment) {
+                                            target.appendChild(document.createTextNode(segment));
+                                        }
+                                        if (index < segments.length - 1) {
+                                            target.appendChild(document.createElement('br'));
+                                        }
+                                    });
+                                };
+
+                                while ((match = pattern.exec(value)) !== null) {
+                                    if (match.index > lastIndex) {
+                                        appendText(container, value.slice(lastIndex, match.index));
+                                    }
+
+                                    const label = match[1] || match[3];
+                                    const url = match[2] || match[3];
+                                    const link = document.createElement('a');
+                                    link.href = url;
+                                    link.target = '_blank';
+                                    link.rel = 'noopener noreferrer';
+                                    link.className = 'text-indigo-600 underline underline-offset-2 break-all';
+                                    link.textContent = label;
+                                    container.appendChild(link);
+                                    lastIndex = pattern.lastIndex;
+                                }
+
+                                if (lastIndex < value.length) {
+                                    appendText(container, value.slice(lastIndex));
+                                }
+                            };
+                            const renderList = (id, items, iconClass, colorClass) => {
+                                const container = document.getElementById(id);
+                                container.innerHTML = '';
+                                if (Array.isArray(items) && items.length > 0) {
+                                    items.forEach(item => {
+                                        const row = document.createElement('div');
+                                        row.className = 'flex items-start text-[13px] text-slate-700 leading-relaxed font-medium';
+
+                                        const icon = document.createElement('i');
+                                        icon.className = 'fa ' + iconClass + ' ' + colorClass + ' mr-2 mt-1 shrink-0';
+
+                                        const textNode = document.createElement('span');
+                                        textNode.className = 'whitespace-pre-line';
+                                        appendRecommendationContent(textNode, item);
+
+                                        row.appendChild(icon);
+                                        row.appendChild(textNode);
+                                        container.appendChild(row);
+                                    });
+                                } else {
+                                    container.innerHTML = '<span class="text-xs text-slate-400 italic">暂无具体建议</span>';
+                                }
+                            };
+                            renderList('eval-strengths', ev.strengths, 'fa-check-circle', 'text-emerald-500');
+                            renderList('eval-weaknesses', ev.weaknesses, 'fa-exclamation-circle', 'text-rose-400');
+                            renderList('eval-suggestions', ev.suggestions, 'fa-arrow-circle-right', 'text-indigo-500');
+                            loadingModal.classList.add('hidden');
+                            evalPanel.classList.remove('hidden');
+                            setTimeout(function () { evalPanel.classList.remove('opacity-0', 'translate-y-4'); }, 50);
+                            evalPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        } else {
+                            throw new Error(data.error || '服务器返回评估失败');
+                        }
+                    } catch (error) {
+                        console.error(error);
+                        loadingModal.classList.add('hidden');
+                        alert('AI 评估过程中发生错误: ' + error.message);
+                    }
+                });
+            }
+        });
+
+        function parseFormalMarkdown(text) {
+            if (!text) return '';
+            const lines = text.split('\n');
+            let html = '';
+            let inList = false;
+
+            for (let i = 0; i < lines.length; i++) {
+                let line = lines[i].trim();
+                if (!line) { if (inList) { html += '</ul>'; inList = false; } continue; }
+
+                line = line.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                line = line.replace(/\*(.*?)\*/g, '<em>$1</em>');
+
+                if (line.match(/^# /)) {
+                    if (inList) { html += '</ul>'; inList = false; }
+                    html += `<h1>${line.replace(/^# /, '')}</h1>`;
+                } else if (line.match(/^## /)) {
+                    if (inList) { html += '</ul>'; inList = false; }
+                    html += `<h2>${line.replace(/^## /, '')}</h2>`;
+                } else if (line.match(/^### /)) {
+                    if (inList) { html += '</ul>'; inList = false; }
+                    let content = line.replace(/^### /, '');
+                    let match = content.match(/(.*?)\s*(\([^)]+\)|\d{4}.*|\|.*)$/);
+                    if (match) {
+                        html += `<h3><span class="title">${match[1]}</span><span class="date">${match[2].replace(/^\|?\s*/, '')}</span></h3>`;
+                    } else {
+                        html += `<h3>${content}</h3>`;
+                    }
+                } else if (line.match(/^[-*] /)) {
+                    if (!inList) { html += '<ul>'; inList = true; }
+                    html += `<li>${line.replace(/^[-*] /, '')}</li>`;
+                } else if (line.match(/^\d+\. /)) {
+                    if (!inList) { html += '<ul>'; inList = true; }
+                    html += `<li>${line.replace(/^\d+\. /, '')}</li>`;
+                } else {
+                    if (inList) { html += '</ul>'; inList = false; }
+                    html += `<p>${line}</p>`;
+                }
+            }
+            if (inList) { html += '</ul>'; }
+            return html;
+        }
+    </script>
+</body>
+</html>

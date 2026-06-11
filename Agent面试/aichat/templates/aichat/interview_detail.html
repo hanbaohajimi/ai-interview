@@ -1,0 +1,1229 @@
+{% load static %}
+{% load interview_filters %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>面试详情分析 - TalentScope</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { 
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    },
+                    colors: {
+                        brand: {
+                            DEFAULT: '#6366f1', 
+                            hover: '#4f46e5',   
+                            light: '#e0e7ff',   
+                            accent: '#8b5cf6',  
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 4s ease-in-out infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; background-color: #f8fafc; overflow: hidden; }
+        
+        /* 全局背景与光晕 */
+        .bg-glow-1 { background: radial-gradient(circle, rgba(99, 102, 241, 0.12) 0%, rgba(99, 102, 241, 0) 70%); }
+        .bg-glow-2 { background: radial-gradient(circle, rgba(139, 92, 246, 0.08) 0%, rgba(139, 92, 246, 0) 70%); }
+        .bg-grid-pattern {
+            background-size: 20px 20px;
+            background-image: linear-gradient(to right, rgba(99,102,241,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(99,102,241,0.03) 1px, transparent 1px);
+        }
+
+        /* 核心画板 */
+        .premium-canvas {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(12px);
+            border-radius: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02), 0 20px 40px -10px rgba(99, 102, 241, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
+
+        /* 侧边栏导航项 */
+        .nav-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px 16px; border-radius: 14px;
+            color: #64748b; font-size: 14px; font-weight: 600;
+            transition: all 0.2s ease; cursor: pointer; text-decoration: none;
+        }
+        .nav-item:hover { background: rgba(241, 245, 249, 0.8); color: #334155; }
+        .nav-item.active {
+            background: #6366f1; color: #ffffff;
+            box-shadow: 0 4px 12px -2px rgba(99, 102, 241, 0.3);
+        }
+        .nav-item .icon-wrapper {
+            width: 28px; height: 28px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(255, 255, 255, 0.8); border: 1px solid rgba(226, 232, 240, 0.8);
+            color: inherit; transition: all 0.2s;
+        }
+        .nav-item.active .icon-wrapper { background: rgba(255,255,255,0.2); border-color: transparent; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; }
+        
+        /* 优雅的自定义滚动条 */
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; margin: 10px 0; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.25); border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(99, 102, 241, 0.5); }
+
+        /* 工作区高级卡片 */
+        .workspace-card {
+            background: linear-gradient(145deg, #ffffff 0%, rgba(248, 250, 252, 0.6) 100%);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            border-radius: 20px; padding: 24px;
+            position: relative; overflow: hidden;
+            box-shadow: 0 4px 12px -6px rgba(15, 23, 42, 0.03);
+            margin-bottom: 24px;
+        }
+
+        /* 状态胶囊 */
+        .status-pill {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 4px 12px; border-radius: 100px;
+            font-size: 11px; font-weight: 800; font-family: 'Inter', monospace;
+            border: 1px solid transparent; letter-spacing: 0.02em;
+        }
+        .status-pill .dot { width: 6px; height: 6px; border-radius: 50%; }
+        .pill-completed { background: #ecfdf5; color: #059669; border-color: #a7f3d0; }
+        .pill-completed .dot { background: #10b981; }
+        .pill-interrupted { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+        .pill-interrupted .dot { background: #ef4444; }
+        .pill-incomplete { background: #fffbeb; color: #d97706; border-color: #fde68a; }
+        .pill-incomplete .dot { background: #f59e0b; }
+
+        /* 悬浮数据卡片 (JS 渲染使用) */
+        .stat-card {
+            background: linear-gradient(145deg, #ffffff 0%, rgba(248, 250, 252, 0.6) 100%);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            border-radius: 20px;
+            padding: 24px;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 12px -6px rgba(15, 23, 42, 0.03);
+        }
+        .stat-card:hover {
+            box-shadow: 0 12px 28px -6px rgba(99, 102, 241, 0.12);
+            border-color: #c7d2fe;
+            transform: translateY(-2px);
+        }
+        .stat-glow {
+            position: absolute; top: -30px; right: -30px;
+            width: 120px; height: 120px; border-radius: 50%;
+            filter: blur(30px); opacity: 0.15; pointer-events: none; z-index: 0;
+        }
+
+        /* QA Items */
+        .qa-item {
+            background: #fff; border: 1px solid #f1f5f9; border-radius: 16px;
+            margin-bottom: 16px; transition: all 0.2s; box-shadow: 0 2px 10px rgba(0,0,0,0.01);
+            overflow: hidden;
+        }
+        .qa-item:hover { box-shadow: 0 8px 24px -4px rgba(15, 23, 42, 0.05); border-color: #e2e8f0; }
+        .qa-header { padding: 20px; display: flex; align-items: flex-start; gap: 16px; border-bottom: 1px solid #f8fafc; }
+        .qa-number {
+            width: 32px; height: 32px; background: linear-gradient(135deg, #4f46e5, #3b82f6);
+            color: white; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+            font-size: 14px; font-weight: 700; flex-shrink: 0; box-shadow: 0 4px 10px rgba(79, 70, 229, 0.2);
+        }
+        .qa-analysis { margin: 12px 20px 20px; padding: 16px 20px; border-radius: 16px; font-size: 14px; line-height: 1.7; }
+
+        /* 折叠控制 */
+        .collapsible-content { max-height: none; overflow: visible; transition: max-height 0.3s ease; }
+        .collapsible-content.collapsed { max-height: 0; overflow: hidden; opacity: 0; padding-top: 0; padding-bottom: 0; border: none; }
+        .toggle-btn { cursor: pointer; width: 32px; height: 32px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s; background: #f8fafc; color: #64748b; border: 1px solid transparent; }
+        .toggle-btn:hover { background: #f1f5f9; color: #0f172a; border-color: #e2e8f0; }
+        
+        /* Markdown 样式 */
+        .markdown-content { line-height: 1.8; color: #334155; font-size: 0.95rem; }
+        .markdown-content h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 1rem; color: #0f172a; }
+        .markdown-content h2 { font-size: 1.25rem; font-weight: 600; margin-top: 1.5rem; margin-bottom: 0.75rem; color: #1e293b; display: flex; align-items: center; gap: 8px; }
+        .markdown-content p { margin-bottom: 1rem; }
+        .markdown-content ul { margin-bottom: 1rem; padding-left: 1.5rem; list-style-type: disc; }
+        .analysis-list-item { padding: 10px 16px; border-radius: 12px; transition: background 0.2s; margin-bottom: 6px; }
+        .analysis-list-item:hover { background: #ffffff; box-shadow: 0 2px 8px rgba(0,0,0,0.02); }
+
+        /* ✨ 目标职位要求 (JD) 独立渲染样式 */
+        .jd-container {
+            background: linear-gradient(145deg, #ffffff 0%, rgba(248, 250, 252, 0.6) 100%);
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 28px 32px;
+            position: relative;
+            overflow: hidden;
+            font-family: 'Inter', system-ui, sans-serif;
+            box-shadow: 0 4px 12px -6px rgba(15, 23, 42, 0.03);
+        }
+        .jd-container p { color: #475569; font-size: 0.95rem; line-height: 1.8; margin-bottom: 12px; text-align: justify; }
+        .jd-container ul { margin-bottom: 16px; padding-left: 0; }
+        .jd-container ul li { position: relative; padding-left: 24px; margin-bottom: 12px; color: #334155; font-size: 0.95rem; line-height: 1.7; }
+        .jd-container ul li::before { content: '✦'; position: absolute; left: 0; top: 2px; color: #f59e0b; font-size: 1rem; }
+        .jd-container strong {
+            color: #0f172a; font-weight: 700;
+            background: linear-gradient(120deg, rgba(251, 191, 36, 0.25) 0%, rgba(251, 191, 36, 0.25) 100%);
+            background-repeat: no-repeat; background-size: 100% 40%; background-position: 0 85%; padding: 0 4px;
+        }
+
+        /* 专属：A4 简历展示 */
+        .resume-formal-container {
+            background: #ffffff;
+            box-shadow: 0 15px 35px -10px rgba(79, 70, 229, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+            border: 1px solid #f8fafc; border-radius: 8px; width: 100%; margin: 0; padding: 55px 65px;
+            color: #0f172a; font-family: 'Times New Roman', SimSun, 'Songti SC', serif; line-height: 1.5;
+            position: relative; overflow: hidden;
+        }
+        .resume-formal-container::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, #4f46e5, #8b5cf6, #4f46e5); }
+        @media (max-width: 640px) { .resume-formal-container { padding: 35px 25px; } }
+        .resume-formal-container h1 { text-align: center; font-size: 22pt; font-weight: bold; margin-bottom: 6px; letter-spacing: 2px; color: #020617; }
+        .resume-formal-container h1 + p, .resume-formal-container h1 + p + p { text-align: center; font-size: 10.5pt; margin-bottom: 2px; color: #334155; }
+        .resume-formal-container h2 { font-size: 13pt; font-weight: bold; margin-top: 26px; margin-bottom: 12px; padding-bottom: 4px; text-transform: uppercase; border-bottom: 1.5px solid #e0e7ff; position: relative; color: #4f46e5; letter-spacing: 0.5px; }
+        .resume-formal-container h2::after { content: ''; position: absolute; bottom: -1.5px; left: 0; width: 45px; height: 2px; background: linear-gradient(90deg, #4f46e5, #8b5cf6); border-radius: 2px; }
+        .resume-formal-container .h3-flex { display: flex; justify-content: space-between; align-items: baseline; margin-top: 14px; margin-bottom: 4px; width: 100%; }
+        .resume-formal-container .h3-flex .title-left { font-size: 11.5pt; font-weight: bold; color: #0f172a; }
+        .resume-formal-container .h3-flex .title-center { font-size: 11pt; font-weight: bold; color: #1e293b; text-align: center; flex: 1; margin: 0 10px; }
+        .resume-formal-container .h3-flex .title-right { font-weight: normal; font-size: 10.5pt; color: #475569; font-family: 'Inter', sans-serif; white-space: nowrap; }
+        .resume-formal-container h3 { font-size: 11.5pt; font-weight: bold; margin-top: 14px; margin-bottom: 4px; color: #0f172a; }
+        .resume-formal-container p { font-size: 10.5pt; margin-bottom: 6px; text-align: justify; color: #1e293b; }
+        .resume-formal-container ul { list-style-type: none; padding-left: 0; margin-bottom: 10px; }
+        .resume-formal-container li { font-size: 10.5pt; margin-bottom: 4px; text-align: justify; position: relative; padding-left: 18px; color: #1e293b; }
+        .resume-formal-container li::before { content: '●'; position: absolute; left: 0; top: 0; font-size: 11pt; color: #6366f1; line-height: 1.5; transform: scale(0.6); }
+        .resume-formal-container strong { font-weight: bold; color: #020617; }
+
+    </style>
+</head>
+
+<body class="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+
+    <div class="fixed top-[-10%] left-[-5%] w-[600px] h-[600px] bg-glow-1 blur-[80px] pointer-events-none z-0"></div>
+    <div class="fixed bottom-[-15%] right-[-5%] w-[700px] h-[700px] bg-glow-2 blur-[80px] pointer-events-none z-0"></div>
+
+    <div class="premium-canvas w-full max-w-[1440px] h-[92vh] min-h-[660px] flex flex-col md:flex-row relative z-10 overflow-hidden">
+        
+        <aside class="w-full md:w-[260px] bg-slate-50 border-r border-slate-100/80 relative overflow-hidden flex flex-col flex-shrink-0 z-20">
+            <div class="absolute inset-0 bg-grid-pattern pointer-events-none"></div>
+            
+            <div class="p-6 relative z-10 flex-1 flex flex-col">
+                <div class="flex items-center gap-3 mb-8">
+                    <div class="w-9 h-9 rounded-[10px] bg-gradient-to-br from-brand to-brand-accent p-[1px] shadow-md shadow-brand/20">
+                        <div class="w-full h-full bg-white rounded-[9px] flex items-center justify-center text-brand">
+                            <svg viewBox="0 0 24 24" fill="none" class="w-5 h-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="4"></circle>
+                                <line x1="21.17" y1="8" x2="12" y2="8"></line><line x1="3.95" y1="6.06" x2="8.54" y2="14"></line><line x1="10.88" y1="21.94" x2="15.46" y2="14"></line>
+                            </svg>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-[17px] font-extrabold tracking-tight text-slate-900 leading-none">TalentScope</div>
+                        <div class="text-[10px] text-brand font-bold tracking-wide mt-1 uppercase">Enterprise Interview</div>
+                    </div>
+                </div>
+
+                <nav class="flex flex-col gap-2 flex-1">
+                    <a href="{% url 'device_check' %}" class="nav-item">
+                        <div class="icon-wrapper"><i class="fa fa-laptop"></i></div> 设备检测
+                    </a>
+                    <a href="{% url 'position_select' %}" class="nav-item">
+                        <div class="icon-wrapper"><i class="fa fa-briefcase"></i></div> 岗位选择
+                    </a>
+                    <a href="{% url 'question_setting' %}" class="nav-item">
+                        <div class="icon-wrapper"><i class="fa fa-sliders"></i></div> 题型设置
+                    </a>
+                    <a href="{% url 'chat' %}" class="nav-item">
+                        <div class="icon-wrapper"><i class="fa fa-microphone"></i></div> 面试大厅
+                    </a>
+                    <div class="h-px bg-slate-200/60 my-2 mx-2"></div>
+                    <a href="{% url 'resume' %}" class="nav-item">
+                        <div class="icon-wrapper"><i class="fa fa-file-text-o"></i></div> 我的简历
+                    </a>
+                    <a href="{% url 'interview_history' %}" class="nav-item active">
+                        <div class="icon-wrapper"><i class="fa fa-history"></i></div> 历史记录
+                    </a>
+                    <a href="{% url 'logout' %}" class="nav-item">
+                        <div class="icon-wrapper"><i class="fa fa-long-arrow-left"></i></div> 返回登录/注册
+                    </a>
+                </nav>
+
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col bg-slate-50/40 w-full overflow-hidden relative rounded-r-[24px]">
+            
+            <div class="px-8 py-6 bg-white/80 backdrop-blur-xl border-b border-slate-100/80 flex flex-col md:flex-row md:items-center justify-between gap-4 flex-shrink-0 z-20 relative">
+                <div class="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
+                    <div class="absolute -top-10 -left-10 w-40 h-40 bg-brand/5 rounded-full blur-3xl"></div>
+                </div>
+
+                <div class="relative z-10 flex items-center gap-4">
+                    <a href="{% url 'interview_history' %}" class="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/60 flex items-center justify-center text-slate-500 hover:bg-white hover:text-brand hover:border-brand/30 transition-all shadow-[0_2px_8px_-2px_rgba(0,0,0,0.05)] active:scale-[0.96]" title="返回历史记录">
+                        <i class="fa fa-angle-left text-xl -ml-0.5"></i>
+                    </a>
+                    <div>
+                        <div class="flex items-center gap-3 mb-1">
+                            <h2 class="text-[22px] font-extrabold text-slate-900 tracking-tight">面试详情分析</h2>
+                            <span class="status-pill {% if interview.is_completed %}pill-completed{% elif interview.is_interrupted %}pill-interrupted{% else %}pill-incomplete{% endif %}">
+                                <span class="dot"></span>
+                                {% if interview.is_completed %}已完成{% elif interview.is_interrupted %}中途退出{% else %}进行中{% endif %}
+                            </span>
+                        </div>
+                        <p class="text-[13px] text-slate-500 font-medium">会话ID: {{ interview.session_id }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 animate-fade-in relative z-0 custom-scrollbar block">
+                <div class="w-full max-w-[1000px] mx-auto pb-12">
+                    
+                    {% if interview.is_completed and interview.detailed_analysis %}
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6" id="score-summary-cards">
+                        </div>
+                    {% endif %}
+
+                    <div class="workspace-card !p-0 mb-6">
+                        <div class="px-6 py-4 border-b border-slate-100 flex items-center bg-slate-50/50">
+                            <div class="w-8 h-8 bg-slate-100 rounded-lg flex items-center justify-center mr-3 border border-slate-200/60">
+                                <i class="fa fa-info-circle text-slate-500 text-sm"></i>
+                            </div>
+                            <span class="text-[15px] font-bold text-slate-800">基本信息</span>
+                        </div>
+                        <div class="p-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
+                            <div class="bg-slate-50/80 rounded-xl p-4 border border-slate-100/80">
+                                <p class="text-[11px] text-slate-400 mb-1.5 uppercase tracking-wider font-bold">会话 ID</p>
+                                <p class="text-[14px] font-mono font-bold text-slate-700 truncate" title="{{ interview.session_id }}">{{ interview.session_id|slice:":12" }}...</p>
+                            </div>
+                            <div class="bg-slate-50/80 rounded-xl p-4 border border-slate-100/80">
+                                <p class="text-[11px] text-slate-400 mb-1.5 uppercase tracking-wider font-bold">开始时间</p>
+                                <p class="text-[14px] font-semibold text-slate-700">{{ interview.created_at|date:"Y-m-d H:i" }}</p>
+                            </div>
+                            {% if interview.is_completed and interview.completed_at %}
+                            <div class="bg-slate-50/80 rounded-xl p-4 border border-slate-100/80">
+                                <p class="text-[11px] text-slate-400 mb-1.5 uppercase tracking-wider font-bold">完成时间</p>
+                                <p class="text-[14px] font-semibold text-slate-700">{{ interview.completed_at|date:"H:i" }}</p>
+                            </div>
+                            <div class="bg-slate-50/80 rounded-xl p-4 border border-slate-100/80">
+                                <p class="text-[11px] text-slate-400 mb-1.5 uppercase tracking-wider font-bold">面试消耗</p>
+                                <p class="text-[14px] font-semibold text-slate-700">{{ interview.duration_minutes }} 分钟 · 共 {{ interview.total_rounds }} 轮</p>
+                            </div>
+                            {% else %}
+                            <div class="bg-slate-50/80 rounded-xl p-4 border border-slate-100/80">
+                                <p class="text-[11px] text-slate-400 mb-1.5 uppercase tracking-wider font-bold">当前轮次</p>
+                                <p class="text-[14px] font-semibold text-slate-700">第 {{ interview.total_rounds }} 轮</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {% if interview.qa_pairs %}
+                    <div class="workspace-card !p-0 mb-6">
+                        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                            <div class="flex items-center">
+                                <div class="w-8 h-8 bg-blue-50 rounded-lg flex items-center justify-center mr-3 border border-blue-100/50">
+                                    <i class="fa fa-comments-o text-blue-500 text-sm"></i>
+                                </div>
+                                <span class="text-[15px] font-bold text-slate-800 mr-3">问答记录</span>
+                                <span class="px-2 py-0.5 bg-white border border-slate-200 text-slate-500 text-[11px] font-bold rounded-md">{{ interview.qa_pairs|length }} 组交互</span>
+                            </div>
+                            <button class="toggle-btn" onclick="toggleSection('qa-section')">
+                                <i class="fa fa-chevron-up text-sm" id="qa-section-icon"></i>
+                            </button>
+                        </div>
+                        <div class="p-6 bg-slate-50/30 collapsible-content" id="qa-section">
+                            {% for qa in interview.qa_pairs %}
+                            <div class="qa-item">
+                                <div class="qa-header bg-white">
+                                    <span class="qa-number">{{ forloop.counter }}</span>
+                                    <div class="flex-1 min-w-0 pt-1">
+                                        <p class="text-[11px] font-bold text-brand uppercase tracking-wider mb-2">AI 面试官提问</p>
+                                        <p class="text-[15px] font-bold text-slate-800 leading-relaxed">{{ qa.0 }}</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="p-4 space-y-3 bg-slate-50/50 border-t border-slate-100">
+                                    {% if qa.1 %}
+                                    <div class="qa-analysis bg-white border border-slate-200/80 shadow-sm !m-0 !p-4">
+                                        <p class="text-[11px] font-bold text-slate-500 mb-2 uppercase tracking-wider flex items-center">
+                                            <i class="fa fa-user-circle mr-1.5 text-slate-400"></i>用户回答
+                                        </p>
+                                        <p class="text-[14px] text-slate-700 leading-relaxed font-medium">{{ qa.1 }}</p>
+                                    </div>
+                                    {% endif %}
+
+                                    {% if forloop.counter0 < interview.audio_summaries|length and interview.audio_summaries|get_item:forloop.counter0 %}
+                                    <div class="qa-analysis bg-gradient-to-r from-emerald-50/50 to-teal-50/50 border border-emerald-200/60 analysis-block !m-0 !p-4" data-index="{{ forloop.counter0 }}">
+                                        <p class="text-[11px] font-bold mb-2 uppercase tracking-wider analysis-title flex items-center text-emerald-700">
+                                            <i class="fa mr-1.5 analysis-icon"></i><span class="analysis-label"></span>
+                                        </p>
+                                        <div class="analysis-content raw-content hidden">{{ interview.audio_summaries|get_item:forloop.counter0 }}</div>
+                                        <div class="analysis-rendered-content w-full"></div>
+                                    </div>
+                                    {% endif %}
+
+                                    {% if forloop.counter0 < interview.video_summaries|length and interview.video_summaries|get_item:forloop.counter0 %}
+                                    <div class="qa-analysis bg-gradient-to-r from-amber-50/50 to-orange-50/50 border border-amber-200/60 video-block !m-0 !p-4">
+                                        <p class="text-[11px] font-bold text-amber-700 mb-2 uppercase tracking-wider flex items-center">
+                                            <i class="fa fa-video-camera mr-1.5"></i>面部/表情分析
+                                        </p>
+                                        <div class="video-content raw-content hidden">{{ interview.video_summaries|get_item:forloop.counter0 }}</div>
+                                        <div class="video-rendered-content w-full"></div>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if interview.is_completed and interview.detailed_analysis %}
+                    <div class="workspace-card !p-0 mb-6">
+                        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                            <div class="flex items-center">
+                                <div class="w-8 h-8 bg-emerald-50 rounded-lg flex items-center justify-center mr-3 border border-emerald-100/50">
+                                    <i class="fa fa-line-chart text-emerald-500 text-sm"></i>
+                                </div>
+                                <span class="text-[15px] font-bold text-slate-800">综合分析评估</span>
+                            </div>
+                            <button class="toggle-btn" onclick="toggleSection('analysis-section')">
+                                <i class="fa fa-chevron-up text-sm" id="analysis-section-icon"></i>
+                            </button>
+                        </div>
+
+                        <div class="p-6 collapsible-content bg-white" id="analysis-section">
+                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                                <div class="space-y-5">
+                                    {% if interview.strengths %}
+                                    <div class="bg-emerald-50/40 rounded-2xl p-5 border border-emerald-100/60">
+                                        <h3 class="text-[13px] font-bold text-emerald-700 mb-3.5 flex items-center gap-2">
+                                            <i class="fa fa-thumbs-up"></i>核心优势
+                                        </h3>
+                                        <div class="space-y-2">
+                                            {% for strength in interview.strengths %}
+                                            <div class="analysis-list-item flex items-start text-[13px] text-slate-700 font-medium">
+                                                <i class="fa fa-check-circle text-emerald-500 mr-2 mt-0.5 shrink-0"></i>
+                                                <span class="leading-relaxed">{{ strength }}</span>
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                    {% endif %}
+
+                                    {% if interview.weaknesses %}
+                                    <div class="bg-rose-50/40 rounded-2xl p-5 border border-rose-100/60">
+                                        <h3 class="text-[13px] font-bold text-rose-600 mb-3.5 flex items-center gap-2">
+                                            <i class="fa fa-bullseye"></i>待补充与提升
+                                        </h3>
+                                        <div class="space-y-2">
+                                            {% for weakness in interview.weaknesses %}
+                                            <div class="analysis-list-item flex items-start text-[13px] text-slate-700 font-medium">
+                                                <i class="fa fa-exclamation-circle text-rose-400 mr-2 mt-0.5 shrink-0"></i>
+                                                <span class="leading-relaxed">{{ weakness }}</span>
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                    {% endif %}
+
+                                    {% if interview.suggestions %}
+                                    <div class="bg-indigo-50/40 rounded-2xl p-5 border border-indigo-100/60">
+                                        <h3 class="text-[13px] font-bold text-indigo-700 mb-3.5 flex items-center gap-2">
+                                            <i class="fa fa-lightbulb-o"></i>专家修改建议
+                                        </h3>
+                                        <div class="space-y-2">
+                                            {% for suggestion in interview.suggestions %}
+                                            <div class="analysis-list-item flex items-start text-[13px] text-slate-700 font-medium">
+                                                <i class="fa fa-arrow-circle-right text-indigo-500 mr-2 mt-0.5 shrink-0"></i>
+                                                <span class="leading-relaxed">{{ suggestion|render_recommendation_links }}</span>
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                </div>
+
+                                <div class="bg-slate-50/50 border border-slate-100 rounded-[24px] p-6 shadow-inner flex flex-col items-center justify-center relative overflow-hidden">
+                                    <div class="absolute inset-0 bg-grid-pattern opacity-50 pointer-events-none"></div>
+                                    <h3 class="text-[13px] font-bold text-slate-600 mb-6 self-start w-full border-b border-slate-200/60 pb-3 flex items-center gap-2 relative z-10">
+                                        <i class="fa fa-connectdevelop text-brand"></i> 多维能力雷达图
+                                    </h3>
+                                    <div class="w-full max-w-[320px] aspect-square relative z-10">
+                                        <canvas id="scoreRadarChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="flex flex-col gap-6">
+                        {% if interview.resume_content %}
+                        <div class="workspace-card !p-0 mb-0">
+                            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                                <div class="flex items-center">
+                                    <div class="w-8 h-8 bg-white shadow-sm rounded-lg flex items-center justify-center mr-3 border border-slate-200/60">
+                                        <i class="fa fa-address-card-o text-slate-600 text-sm"></i>
+                                    </div>
+                                    <span class="text-[15px] font-bold text-slate-800">基于的数字档案 (简历)</span>
+                                </div>
+                                <button class="toggle-btn" onclick="toggleSection('resume-section')">
+                                    <i class="fa fa-chevron-up text-sm" id="resume-section-icon"></i>
+                                </button>
+                            </div>
+                            <div class="p-6 collapsible-content bg-slate-100/50" id="resume-section">
+                                <textarea id="raw-resume-data" style="display: none;">{{ interview.resume_content }}</textarea>
+                                <div id="rendered-resume" class="resume-formal-container bg-white"></div>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        {% if interview.job_requirements %}
+                        <div class="workspace-card !p-0 mb-0">
+                            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                                <div class="flex items-center">
+                                    <div class="w-8 h-8 bg-white shadow-sm rounded-lg flex items-center justify-center mr-3 border border-slate-200/60">
+                                        <i class="fa fa-briefcase text-amber-600 text-sm"></i>
+                                    </div>
+                                    <span class="text-[15px] font-bold text-slate-800">目标职位画像 (JD)</span>
+                                </div>
+                                <button class="toggle-btn" onclick="toggleSection('job-section')">
+                                    <i class="fa fa-chevron-up text-sm" id="job-section-icon"></i>
+                                </button>
+                            </div>
+                            <div class="p-6 collapsible-content bg-white" id="job-section">
+                                <div class="jd-container" id="job-markdown">
+                                    {{ interview.job_requirements }}
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                </div>
+            </div>
+        </main>
+    </div>
+
+    {% include 'aichat/_header_js.html' %}
+    <script>
+        const interviewData = {
+            detailed_analysis: {% if interview.detailed_analysis %}{{ interview.detailed_analysis|safe }}{% else %}null{% endif %}
+        };
+
+        function toggleSection(sectionId) {
+            const content = document.getElementById(sectionId);
+            const icon = document.getElementById(sectionId + '-icon');
+            if (content.classList.contains('collapsed')) {
+                content.classList.remove('collapsed');
+                icon.className = 'fa fa-chevron-up text-sm';
+            } else {
+                content.classList.add('collapsed');
+                icon.className = 'fa fa-chevron-down text-sm';
+            }
+        }
+
+        // 统一高级版的 Stat Cards 生成
+        function buildScoreSummaryCards() {
+            const container = document.getElementById('score-summary-cards');
+            if (!container || !interviewData.detailed_analysis) return;
+            const data = interviewData.detailed_analysis;
+            const items = [
+                { label: '总体评分', score: data.overall_score, color: '#0f172a', accent: '#334155' },
+                { label: '技术能力', score: data.technical_competency, color: '#4f46e5', accent: '#6366f1' },
+                { label: '沟通表达', score: data.communication_skills, color: '#10b981', accent: '#34d399' },
+                { label: '解题思维', score: data.problem_solving, color: '#f59e0b', accent: '#fbbf24' }
+            ];
+
+            items.forEach(item => {
+                const score = item.score || 0;
+                const card = document.createElement('div');
+                card.className = 'stat-card group';
+                card.innerHTML = `
+                    <div class="stat-glow" style="background-color:${item.accent}"></div>
+                    <div class="relative z-10 flex flex-col items-center text-center">
+                        <div class="text-[12px] font-bold tracking-wide text-slate-500 mb-2 uppercase">${item.label}</div>
+                        <div class="text-[38px] font-black leading-none" style="color:${item.color}">${score.toFixed ? score.toFixed(0) : score}</div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function escapeAnalysisHtml(s) {
+            if (s == null || s === '') return '';
+            const d = document.createElement('div');
+            d.textContent = String(s);
+            return d.innerHTML;
+        }
+
+        function stripMarkdownSymbols(text) {
+            if (!text || typeof text !== 'string') return '';
+            return text
+                .replace(/\*\*([^*]*)\*\*/g, '$1')
+                .replace(/\*([^*]*)\*/g, '$1')
+                .replace(/__([^_]*)__/g, '$1')
+                .replace(/_([^_]*)_/g, '$1')
+                .replace(/^[\s*_#\-]+|[\s*_#\-]+$/g, '')
+                .trim();
+        }
+
+        /** 去掉「首先、其次…」等顺序/过渡套话（句首与句号/分号后），用于面部分析与文字分析展示 */
+        function stripDiscourseMarkers(text) {
+            if (!text || typeof text !== 'string') return '';
+            let t = text.trim();
+            const openers = [
+                '首先', '其次', '再次', '第一', '第二', '第三', '第四', '第五', '最后',
+                '此外', '另外', '再者', '总之', '总而言之', '总的来说', '综上', '接下来'
+            ];
+            function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+            let again = true;
+            while (again) {
+                again = false;
+                for (let oi = 0; oi < openers.length; oi++) {
+                    const re = new RegExp('^' + esc(openers[oi]) + '[，,、：:\\s]*');
+                    if (re.test(t)) {
+                        t = t.replace(re, '').trim();
+                        again = true;
+                    }
+                }
+            }
+            const after = openers.map(esc).join('|');
+            t = t.replace(new RegExp('([。；;\\n])\\s*(?:' + after + ')[，,、：:\\s]*', 'g'), '$1');
+            return t.trim();
+        }
+
+        function polishVideoOrTextAnalysis(s) {
+            return stripDiscourseMarkers(stripMarkdownSymbols(s));
+        }
+
+        /** 文字/视频分析展示用：控制在约 maxLen 字内，优先在句号、分号等处截断 */
+        function clipAnalysisProse(text, maxLen) {
+            if (text == null || text === '') return '';
+            const s = String(text).trim();
+            if (!maxLen || maxLen <= 0 || s.length <= maxLen) return s;
+            const slice = s.slice(0, maxLen);
+            const minKeep = Math.min(36, Math.floor(maxLen * 0.45));
+            let cut = -1;
+            for (let i = slice.length - 1; i >= minKeep; i--) {
+                const ch = slice[i];
+                if ('。！？；\n'.indexOf(ch) >= 0) {
+                    cut = i + 1;
+                    break;
+                }
+            }
+            if (cut < minKeep) {
+                const comma = slice.lastIndexOf('，');
+                if (comma >= minKeep) cut = comma + 1;
+            }
+            if (cut < minKeep) cut = maxLen;
+            let out = s.slice(0, cut).trim().replace(/[，,、；;：:\s]+$/g, '');
+            if (out.length < s.length && !/[。！？…]$/.test(out)) out += '…';
+            return out;
+        }
+
+        const TEXT_VIDEO_DIM_CLIP = 168;
+        const TEXT_VIDEO_SUMMARY_CLIP = 260;
+
+        const AUDIO_DIM_META = {
+            speech_rate: { title: '语速与节奏', icon: 'fa-tachometer', border: 'border-violet-200/90', titleClr: 'text-violet-800', iconBox: 'bg-violet-100 text-violet-600' },
+            intonation: { title: '语调与起伏', icon: 'fa-music', border: 'border-sky-200/90', titleClr: 'text-sky-800', iconBox: 'bg-sky-100 text-sky-600' },
+            tone: { title: '语气表现', icon: 'fa-comments', border: 'border-rose-200/90', titleClr: 'text-rose-800', iconBox: 'bg-rose-100 text-rose-600' },
+            emotion: { title: '情绪感知', icon: 'fa-heart', border: 'border-pink-200/90', titleClr: 'text-pink-800', iconBox: 'bg-pink-100 text-pink-600' },
+            style: { title: '表达风格', icon: 'fa-black-tie', border: 'border-indigo-200/90', titleClr: 'text-indigo-800', iconBox: 'bg-indigo-100 text-indigo-600' }
+        };
+        const VIDEO_DIM_META = {
+            posture: { title: '肢体与仪态', icon: 'fa-male', border: 'border-emerald-200/90', titleClr: 'text-emerald-800', iconBox: 'bg-emerald-100 text-emerald-600' },
+            '肢体与仪态': { title: '肢体与仪态', icon: 'fa-male', border: 'border-emerald-200/90', titleClr: 'text-emerald-800', iconBox: 'bg-emerald-100 text-emerald-600' },
+            eye_contact: { title: '眼神与交流', icon: 'fa-eye', border: 'border-blue-200/90', titleClr: 'text-blue-800', iconBox: 'bg-blue-100 text-blue-600' },
+            '眼神与交流': { title: '眼神与交流', icon: 'fa-eye', border: 'border-blue-200/90', titleClr: 'text-blue-800', iconBox: 'bg-blue-100 text-blue-600' },
+            facial_expression: { title: '面部与神态', icon: 'fa-smile-o', border: 'border-amber-200/90', titleClr: 'text-amber-800', iconBox: 'bg-amber-100 text-amber-600' },
+            '面部与神态': { title: '面部与神态', icon: 'fa-smile-o', border: 'border-amber-200/90', titleClr: 'text-amber-800', iconBox: 'bg-amber-100 text-amber-600' },
+            emotion: { title: '情绪感知', icon: 'fa-heart', border: 'border-orange-200/90', titleClr: 'text-orange-800', iconBox: 'bg-orange-100 text-orange-600' },
+            '情绪感知': { title: '情绪感知', icon: 'fa-heart', border: 'border-orange-200/90', titleClr: 'text-orange-800', iconBox: 'bg-orange-100 text-orange-600' },
+            style: { title: '整体风格', icon: 'fa-star', border: 'border-purple-200/90', titleClr: 'text-purple-800', iconBox: 'bg-purple-100 text-purple-600' },
+            '整体风格': { title: '整体风格', icon: 'fa-star', border: 'border-purple-200/90', titleClr: 'text-purple-800', iconBox: 'bg-purple-100 text-purple-600' }
+        };
+        const TEXT_DIM_META = {
+            completeness: { title: '篇幅与完整度', icon: 'fa-align-left', border: 'border-indigo-200/90', titleClr: 'text-indigo-800', iconBox: 'bg-indigo-100 text-indigo-600' },
+            structure: { title: '表达层次', icon: 'fa-sitemap', border: 'border-cyan-200/90', titleClr: 'text-cyan-800', iconBox: 'bg-cyan-100 text-cyan-600' },
+            logic: { title: '逻辑结构', icon: 'fa-link', border: 'border-teal-200/90', titleClr: 'text-teal-800', iconBox: 'bg-teal-100 text-teal-600' },
+            expertise: { title: '专业深度', icon: 'fa-lightbulb-o', border: 'border-amber-200/90', titleClr: 'text-amber-800', iconBox: 'bg-amber-100 text-amber-600' }
+        };
+
+        function renderAnalysisDimCards(dims, dimOrder, metaMap, maxChars) {
+            let html = '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">';
+            const seen = new Set();
+            for (let i = 0; i < dimOrder.length; i++) {
+                const key = dimOrder[i];
+                let val = (dims[key] || '').toString().trim();
+                if (!val && val !== '0') continue;
+                if (maxChars > 0) val = clipAnalysisProse(val, maxChars);
+                const meta = metaMap[key] || { title: String(key), icon: 'fa-dot-circle-o', border: 'border-slate-200/90', titleClr: 'text-slate-800', iconBox: 'bg-slate-100 text-slate-600' };
+                if (seen.has(meta.title)) continue;
+                seen.add(meta.title);
+                html += `
+                    <div class="bg-white/85 rounded-xl p-3.5 border ${meta.border} shadow-sm transition-all hover:bg-white">
+                        <div class="flex items-center gap-2.5 mb-2">
+                            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${meta.iconBox}"><i class="fa ${meta.icon} text-sm"></i></span>
+                            <span class="text-[12px] font-bold ${meta.titleClr}">${meta.title}</span>
+                        </div>
+                        <div class="text-[13px] text-slate-700 leading-relaxed font-medium">${escapeAnalysisHtml(val)}</div>
+                    </div>`;
+            }
+            html += '</div>';
+            return html;
+        }
+
+        function tryStructuredMediaAnalysis(rawText, type) {
+            try {
+                const scoreMatch = rawText.match(/score\s*[:：]\s*(\d+(\.\d+)?)/i);
+                const commentMatch = rawText.match(/comment\s*[:：]\s*([^；]+)/i);
+                const dimensionsMatch = rawText.match(/dimensions\s*[:：]\s*(\{[\s\S]*?\})\s*(?:$|；)/i);
+                if (!scoreMatch && !commentMatch) return null;
+
+                const score = scoreMatch ? scoreMatch[1] : '--';
+                let comment = (commentMatch ? commentMatch[1].trim() : '暂无评价').replace(/^["']|["']$/g, '');
+                const isVideo = type === 'video';
+                const dimOrder = isVideo
+                    ? ['posture', '肢体与仪态', 'eye_contact', '眼神与交流', 'facial_expression', '面部与神态', 'emotion', '情绪感知', 'style', '整体风格']
+                    : ['speech_rate', 'intonation', 'tone', 'emotion', 'style'];
+                const metaMap = isVideo ? VIDEO_DIM_META : AUDIO_DIM_META;
+
+                let dims = {};
+                if (dimensionsMatch) {
+                    try {
+                        let dimStr = dimensionsMatch[1]
+                            .replace(/'/g, '"').replace(/None/g, 'null')
+                            .replace(/True/g, 'true').replace(/False/g, 'false');
+                        dims = JSON.parse(dimStr);
+                    } catch (e) {
+                        const regex = /'([^']+)'\s*:\s*'([^']*)'/g;
+                        let m;
+                        while ((m = regex.exec(dimensionsMatch[1])) !== null) dims[m[1]] = m[2];
+                    }
+                } else {
+                    dimOrder.forEach(function (k) {
+                        var re = new RegExp(k + '\\s*[:：]\\s*([^；]+)', 'i');
+                        var m2 = rawText.match(re);
+                        if (m2) dims[k] = m2[1].trim();
+                    });
+                }
+
+                if (isVideo) {
+                    Object.keys(dims).forEach(function (dk) {
+                        dims[dk] = polishVideoOrTextAnalysis(String(dims[dk] || ''));
+                    });
+                }
+
+                const dimensionsHtml = Object.keys(dims).length
+                    ? renderAnalysisDimCards(dims, dimOrder, metaMap, isVideo ? TEXT_VIDEO_DIM_CLIP : 0)
+                    : '';
+
+                const scoreNum = parseFloat(score);
+                let scoreColor, scoreBg;
+                if (isVideo) {
+                    scoreColor = scoreNum >= 80 ? 'text-amber-600' : (scoreNum >= 60 ? 'text-orange-600' : 'text-rose-600');
+                    scoreBg = scoreNum >= 80 ? 'bg-amber-100/50' : (scoreNum >= 60 ? 'bg-orange-100/50' : 'bg-rose-100/50');
+                } else {
+                    scoreColor = scoreNum >= 80 ? 'text-emerald-600' : (scoreNum >= 60 ? 'text-amber-600' : 'text-rose-600');
+                    scoreBg = scoreNum >= 80 ? 'bg-emerald-100/50' : (scoreNum >= 60 ? 'bg-amber-100/50' : 'bg-rose-100/50');
+                }
+
+                const titlePrefix = isVideo ? '视频得分' : '语音得分';
+                const iconClass = isVideo ? 'fa-video-camera' : 'fa-microphone';
+
+                const commentBlock = isVideo ? '' : `
+                            <div class="flex-1 bg-white/70 rounded-xl p-3.5 border border-slate-100/90 shadow-sm min-w-0">
+                                <p class="text-[13px] text-slate-700 leading-relaxed font-semibold"><i class="fa ${iconClass} mr-2 text-slate-400"></i>${escapeAnalysisHtml(comment)}</p>
+                            </div>`;
+
+                return `
+                    <div class="w-full">
+                        <div class="flex flex-col sm:flex-row items-stretch gap-4${isVideo && dimensionsHtml ? ' mb-4' : ''}">
+                            <div class="${scoreBg} ${scoreColor} rounded-[14px] p-3 flex flex-col items-center justify-center min-w-[75px] sm:min-w-[80px] shadow-sm border border-white shrink-0">
+                                <span class="text-[10px] font-bold uppercase tracking-widest mb-0.5 opacity-80">${titlePrefix}</span>
+                                <span class="text-3xl font-black leading-none">${escapeAnalysisHtml(score)}</span>
+                            </div>${commentBlock}
+                        </div>
+                        ${dimensionsHtml}
+                    </div>`;
+            } catch (e) {
+                console.error('解析结构化媒体数据发生错误:', e);
+                return null;
+            }
+        }
+
+        function formatMediaAnalysis(rawText) {
+            const clean = (rawText || '').replace(/^音频分析[:：]\s*/, '').trim();
+            const html = tryStructuredMediaAnalysis(clean, 'audio');
+            if (html) return html;
+            return `<div class="text-[13px] text-slate-700 leading-relaxed font-medium">${escapeAnalysisHtml(clean)}</div>`;
+        }
+
+        function stripVideoLeadingScoreLine(t) {
+            return (t || '')
+                .replace(/^\s*评\s*分\s*[:：]\s*[\d\-–~～\s]+(?:\([^)]*\))?[\s。；]*/i, '')
+                .replace(/^\s*(?:score|得分|评分)\s*[:：]\s*\d+(?:\.\d+)?[\s。；]*/i, '')
+                .trim();
+        }
+
+        /** 将口语化面部分析长文按句拆到各维度（无「xx：」格式时） */
+        function extractVideoDimensionsFromProse(body) {
+            const buckets = { suggestion: [], gaze: [], posture: [], body: [], expression: [], emotion: [], facial_motion: [], other: [] };
+            const raw = polishVideoOrTextAnalysis(body).replace(/^基于视频文件分析[:：]\s*/i, '');
+            const sentences = [];
+            raw.split(/[。；\n]+/).forEach(function (seg) {
+                seg = polishVideoOrTextAnalysis(seg.trim());
+                if (seg.length < 2) return;
+                if (!/[。；!?！？]$/.test(seg)) seg += '。';
+                sentences.push(seg);
+            });
+            const rules = [
+                { dim: 'suggestion', keys: ['建议', '不妨', '可以尝试', '可适当', '建议增加', '建议多'] },
+                { dim: 'gaze', keys: ['眼神接触', '眼神', '目光', '注视', '对视', 'eye'] },
+                { dim: 'posture', keys: ['坐姿', '前倾', '端正', '挺拔', '精神面貌', '身体微微', '上身'] },
+                { dim: 'body', keys: ['肢体语言', '肢体', '手势', '点头', '动作得体', '互动'] },
+                { dim: 'expression', keys: ['面部表情', '表情', '微笑', '神态', '面部', '静态', '专业感'] },
+                { dim: 'emotion', keys: ['情绪', '心理状态', '紧张', '放松', '投入'] },
+                { dim: 'facial_motion', keys: ['面部动作', '丰富度', '变化幅度', '表情变化'] }
+            ];
+            sentences.forEach(function (sent) {
+                let hit = false;
+                for (let r = 0; r < rules.length; r++) {
+                    if (rules[r].keys.some(function (k) { return sent.indexOf(k) >= 0; })) {
+                        buckets[rules[r].dim].push(sent);
+                        hit = true;
+                        break;
+                    }
+                }
+                if (!hit && sent.length > 8) buckets.other.push(sent);
+            });
+            const out = {};
+            Object.keys(buckets).forEach(function (k) {
+                if (k === 'other') return;
+                if (buckets[k].length) out[k] = buckets[k].join('');
+            });
+            if (buckets.other.length && Object.keys(out).length === 0) {
+                out.expression = buckets.other.join('');
+            } else if (buckets.other.length === 1 && !out.expression) {
+                out.expression = buckets.other[0];
+            } else if (buckets.other.length > 0) {
+                const tail = buckets.other.join('');
+                if (out.expression) out.expression += tail;
+                else out.expression = tail;
+            }
+            return out;
+        }
+
+        function mergeVideoDimensions(base, extra) {
+            const merged = Object.assign({}, base);
+            Object.keys(extra).forEach(function (k) {
+                if (!extra[k]) return;
+                if (!merged[k]) merged[k] = extra[k];
+                else if (merged[k].indexOf(extra[k].slice(0, 12)) < 0) merged[k] += ' ' + extra[k];
+            });
+            return merged;
+        }
+
+        function formatVideoDeepParse(cleanText) {
+            try {
+                const text = polishVideoOrTextAnalysis((cleanText || '').trim());
+                if (!text) return '<div class="text-[13px] text-slate-700 leading-relaxed">暂无面部/表情分析数据</div>';
+
+                const scoreMatch = text.match(/(?:score|得分|评分)[\s]*[:：]\s*(\d+(?:\.\d+)?)/i) ||
+                    text.match(/评\s*分\s*[:：]\s*(\d{1,3})\s*[-–~～]\s*(\d{1,3})/i) ||
+                    text.match(/(\d{1,3})(?:\s*分|分\s*[。，])/);
+                const score = scoreMatch ? scoreMatch[1] : null;
+
+                const dimLabels = {
+                    expression: '表情自然度',
+                    facial_motion: '面部动作丰富度',
+                    emotion: '情绪稳定性',
+                    body: '肢体语言得体性',
+                    gaze: '眼神接触',
+                    posture: '坐姿与精神面貌',
+                    suggestion: '改进建议'
+                };
+                const dimMetaKeys = {
+                    expression: { title: '表情与神态', icon: 'fa-smile-o', border: 'border-amber-200/90', titleClr: 'text-amber-800', iconBox: 'bg-amber-100 text-amber-600' },
+                    facial_motion: { title: '面部动作丰富度', icon: 'fa-user', border: 'border-orange-200/90', titleClr: 'text-orange-800', iconBox: 'bg-orange-100 text-orange-600' },
+                    emotion: { title: '情绪稳定性', icon: 'fa-heart', border: 'border-rose-200/90', titleClr: 'text-rose-800', iconBox: 'bg-rose-100 text-rose-600' },
+                    body: { title: '肢体语言', icon: 'fa-arrows-h', border: 'border-lime-200/90', titleClr: 'text-lime-800', iconBox: 'bg-lime-100 text-lime-700' },
+                    gaze: { title: '眼神接触', icon: 'fa-eye', border: 'border-blue-200/90', titleClr: 'text-blue-800', iconBox: 'bg-blue-100 text-blue-600' },
+                    posture: { title: '坐姿与仪态', icon: 'fa-child', border: 'border-emerald-200/90', titleClr: 'text-emerald-800', iconBox: 'bg-emerald-100 text-emerald-600' },
+                    suggestion: { title: '改进建议', icon: 'fa-lightbulb-o', border: 'border-violet-200/90', titleClr: 'text-violet-800', iconBox: 'bg-violet-100 text-violet-600' }
+                };
+                const dimOrder = ['gaze', 'posture', 'body', 'expression', 'emotion', 'facial_motion', 'suggestion'];
+                const dimKeywords = {
+                    expression: ['表情', '神态', '面部表情'],
+                    facial_motion: ['面部动作', '丰富度', '表情变化'],
+                    emotion: ['情绪', '心理', '稳定'],
+                    body: ['肢体', '动作', '姿态', '肢体语言'],
+                    gaze: ['眼神', '目光', '注视'],
+                    posture: ['坐姿', '精神', '面貌', '挺拔', '懒散']
+                };
+
+                const textForColon = stripVideoLeadingScoreLine(text.replace(/^视频分析[:：]\s*/i, ''));
+
+                let dimensions = {};
+                for (let ki = 0; ki < dimOrder.length; ki++) {
+                    const key = dimOrder[ki];
+                    if (key === 'suggestion') continue;
+                    const re = new RegExp('(?:' + dimLabels[key] + '|' + dimKeywords[key].join('|') + ')[\\s]*[:：]\\s*([^；]+)', 'i');
+                    const m = textForColon.match(re);
+                    if (m) {
+                        let val = polishVideoOrTextAnalysis(m[1].trim());
+                        const evalMatch = val.match(/(?:评价|评语)[\s:：]\s*(.+)/);
+                        if (evalMatch) val = polishVideoOrTextAnalysis(evalMatch[1].trim());
+                        if (val && !/^[\d\-]+\s*[\(（]/.test(val)) dimensions[key] = val;
+                    }
+                }
+
+                const bodyForProse = textForColon;
+                const proseDims = extractVideoDimensionsFromProse(bodyForProse);
+                const colonCount = Object.keys(dimensions).filter(function (k) { return k !== 'suggestion'; }).length;
+                if (colonCount < 2) {
+                    dimensions = mergeVideoDimensions(dimensions, proseDims);
+                } else if (proseDims.suggestion && !dimensions.suggestion) {
+                    dimensions.suggestion = proseDims.suggestion;
+                }
+
+                let dimensionsHtml = '';
+                const gridKeys = dimOrder.filter(function (k) { return dimensions[k]; });
+                const hasModuleGrid = gridKeys.length > 0;
+
+                if (hasModuleGrid) {
+                    dimensionsHtml = '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1">';
+                    for (let gi = 0; gi < dimOrder.length; gi++) {
+                        const key = dimOrder[gi];
+                        const val = dimensions[key];
+                        if (!val) continue;
+                        const meta = dimMetaKeys[key];
+                        dimensionsHtml += `
+                    <div class="bg-white/85 rounded-xl p-3.5 border ${meta.border} shadow-sm transition-all hover:bg-white">
+                        <div class="flex items-center gap-2.5 mb-2">
+                            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${meta.iconBox}"><i class="fa ${meta.icon} text-sm"></i></span>
+                            <span class="text-[12px] font-bold ${meta.titleClr}">${meta.title}</span>
+                        </div>
+                        <div class="text-[13px] text-slate-700 leading-relaxed font-medium">${escapeAnalysisHtml(clipAnalysisProse(polishVideoOrTextAnalysis(val), TEXT_VIDEO_DIM_CLIP))}</div>
+                    </div>`;
+                    }
+                    dimensionsHtml += '</div>';
+                }
+
+                const scoreNum = score ? parseFloat(score) : null;
+                const scoreColor = scoreNum !== null ? (scoreNum >= 80 ? 'text-amber-600' : (scoreNum >= 60 ? 'text-orange-600' : 'text-rose-600')) : 'text-amber-700';
+                const scoreBg = scoreNum !== null ? (scoreNum >= 80 ? 'bg-amber-100/50' : (scoreNum >= 60 ? 'bg-orange-100/50' : 'bg-rose-100/50')) : 'bg-amber-100/50';
+
+                let scoreBlock = '';
+                if (scoreNum !== null) {
+                    scoreBlock = `
+                        <div class="${scoreBg} ${scoreColor} rounded-[14px] p-3 flex flex-col items-center justify-center min-w-[75px] shadow-sm border border-white shrink-0">
+                            <span class="text-[10px] font-bold uppercase tracking-widest mb-0.5 opacity-80">表情得分</span>
+                            <span class="text-3xl font-black leading-none">${escapeAnalysisHtml(score)}</span>
+                        </div>`;
+                }
+
+                const topRow = scoreBlock
+                    ? `<div class="flex flex-col sm:flex-row items-stretch gap-4 mb-4">${scoreBlock}</div>`
+                    : '';
+
+                return `
+                    <div class="w-full">
+                        ${topRow}
+                        ${dimensionsHtml}
+                    </div>`;
+            } catch (e) {
+                console.error('解析视频分析发生错误:', e);
+                return `<div class="text-[13px] text-slate-700 leading-relaxed font-medium">${escapeAnalysisHtml(clipAnalysisProse(polishVideoOrTextAnalysis(cleanText), TEXT_VIDEO_SUMMARY_CLIP))}</div>`;
+            }
+        }
+
+        function formatVideoAnalysis(rawText) {
+            const clean = (rawText || '').replace(/^视频分析[:：]\s*/, '').trim();
+            const structured = tryStructuredMediaAnalysis(clean, 'video');
+            if (structured) return structured;
+            return formatVideoDeepParse(clean);
+        }
+
+        function formatTextAnalysis(rawText) {
+            try {
+                const cleanText = (rawText || '').trim().replace(/^文字输入分析[:：]\s*/, '');
+                if (!cleanText) return '<div class="text-[13px] text-slate-700 leading-relaxed">暂无文字输入分析数据</div>';
+
+                const scoreMatch = cleanText.match(/(?:score|得分|评分)[\s]*[:：]\s*(\d+(?:\.\d+)?)/i) || cleanText.match(/(\d{1,3})(?:\s*分|分\s*[。，])/);
+                const score = scoreMatch ? scoreMatch[1] : null;
+
+                const dimOrder = ['completeness', 'structure', 'logic', 'expertise'];
+                const dimKeywords = {
+                    completeness: ['篇幅', '完整', '详尽', '简短', '适中'],
+                    structure: ['层次', '表达', '结构'],
+                    logic: ['逻辑', '衔接', '因果'],
+                    expertise: ['专业', '概念', '术语', '关键词']
+                };
+
+                let dimensions = {};
+                for (const key of dimOrder) {
+                    const re = new RegExp('(?:' + dimKeywords[key].join('|') + ')[\\s]*[:：]\\s*([^；]+)', 'i');
+                    const m = cleanText.match(re);
+                    if (m) dimensions[key] = polishVideoOrTextAnalysis(m[1].trim());
+                }
+
+                if (Object.keys(dimensions).length === 0) {
+                    const textCleaned = cleanText.replace(/^基于文字分析[:：]\s*/, '');
+                    const segments = textCleaned.split(/[，,]/).map(s => s.trim()).filter(s => s.length > 3);
+                    const fallbackKeys = ['completeness', 'structure', 'logic', 'expertise'];
+                    if (segments.length >= 2) {
+                        segments.forEach((seg, i) => {
+                            const k = fallbackKeys[Math.min(i, fallbackKeys.length - 1)];
+                            const val = polishVideoOrTextAnalysis(seg);
+                            dimensions[k] = (dimensions[k] ? dimensions[k] + '；' : '') + val;
+                        });
+                    } else if (cleanText.length > 10) {
+                        dimensions.completeness = polishVideoOrTextAnalysis(textCleaned);
+                    }
+                }
+
+                const dimensionsHtml = Object.keys(dimensions).length
+                    ? renderAnalysisDimCards(dimensions, dimOrder, TEXT_DIM_META, TEXT_VIDEO_DIM_CLIP)
+                    : '';
+                const hasDimCards = dimensionsHtml.length > 0;
+
+                const commentMatch = cleanText.match(/(?:comment|评价|评语)[\s]*[:：]\s*([^；]+)/i);
+                const commentFromTag = commentMatch ? polishVideoOrTextAnalysis(commentMatch[1].trim().replace(/^["']|["']$/g, '')) : '';
+                const commentFallback = commentFromTag ? '' : polishVideoOrTextAnalysis(cleanText);
+                const comment = clipAnalysisProse(commentFromTag || commentFallback, TEXT_VIDEO_SUMMARY_CLIP);
+
+                const scoreNum = score ? parseFloat(score) : null;
+                const scoreColor = scoreNum !== null ? (scoreNum >= 80 ? 'text-indigo-600' : (scoreNum >= 60 ? 'text-blue-600' : 'text-rose-600')) : 'text-indigo-700';
+                const scoreBg = scoreNum !== null ? (scoreNum >= 80 ? 'bg-indigo-100/50' : (scoreNum >= 60 ? 'bg-blue-100/50' : 'bg-rose-100/50')) : 'bg-indigo-100/50';
+
+                let scoreBlock = '';
+                if (scoreNum !== null) {
+                    scoreBlock = `
+                        <div class="${scoreBg} ${scoreColor} rounded-[14px] p-3 flex flex-col items-center justify-center min-w-[75px] shadow-sm border border-white shrink-0">
+                            <span class="text-[10px] font-bold uppercase tracking-widest mb-0.5 opacity-80">文字得分</span>
+                            <span class="text-3xl font-black leading-none">${escapeAnalysisHtml(score)}</span>
+                        </div>`;
+                }
+
+                const showCommentBesideScore = Boolean(comment && (commentFromTag || !hasDimCards));
+                const commentBox = showCommentBesideScore
+                    ? `<div class="flex-1 bg-white/70 rounded-xl p-3.5 border border-slate-100/90 shadow-sm min-w-0">
+                            <p class="text-[13px] text-slate-700 leading-relaxed font-semibold"><i class="fa fa-keyboard-o mr-2 text-indigo-500"></i>${escapeAnalysisHtml(comment)}</p>
+                        </div>`
+                    : '';
+
+                let topSection = '';
+                if (hasDimCards) {
+                    if (scoreBlock || commentBox) {
+                        topSection = `<div class="flex flex-col sm:flex-row items-stretch gap-4 mb-4">${scoreBlock}${commentBox}</div>`;
+                    }
+                } else {
+                    topSection = `<div class="flex flex-col sm:flex-row items-stretch gap-4">${scoreBlock}${commentBox}</div>`;
+                }
+
+                return `<div class="w-full">${topSection}${dimensionsHtml}</div>`;
+            } catch (e) {
+                console.error('解析文字分析发生错误:', e);
+                return `<div class="text-[13px] text-slate-700 leading-relaxed font-medium">${escapeAnalysisHtml(clipAnalysisProse(polishVideoOrTextAnalysis((rawText || '').replace(/^文字输入分析[:：]\s*/, '')), TEXT_VIDEO_SUMMARY_CLIP))}</div>`;
+            }
+        }
+
+        function processAnalysisBlocks() {
+            document.querySelectorAll('.analysis-block').forEach(function (block) {
+                const rawContentDiv = block.querySelector('.analysis-content.raw-content');
+                const renderedContentDiv = block.querySelector('.analysis-rendered-content');
+                const icon = block.querySelector('.analysis-icon'), label = block.querySelector('.analysis-label'), title = block.querySelector('.analysis-title');
+
+                if (!rawContentDiv || !renderedContentDiv) return;
+                let text = (rawContentDiv.textContent || '').trim();
+
+                if (text.startsWith('文字输入分析:') || text.startsWith('文字输入分析：')) {
+                    icon.className = 'fa fa-keyboard-o analysis-icon';
+                    label.textContent = '文字输入维度的深度解析';
+                    block.className = 'qa-analysis bg-gradient-to-r from-blue-50/80 to-indigo-50/80 border border-blue-200/60 analysis-block !m-0 !p-4';
+                    title.className = 'text-[11px] font-bold mb-2 uppercase tracking-wider analysis-title flex items-center text-blue-700';
+                    renderedContentDiv.innerHTML = formatTextAnalysis(text);
+                } else {
+                    icon.className = 'fa fa-microphone analysis-icon';
+                    label.textContent = '语音作答维度的深度解析';
+                    const cleanText = text.replace(/^音频分析[:：]\s*/, '');
+                    renderedContentDiv.innerHTML = formatMediaAnalysis(cleanText);
+                }
+            });
+
+            document.querySelectorAll('.video-block').forEach(function (block) {
+                const rawContentDiv = block.querySelector('.video-content.raw-content');
+                const renderedContentDiv = block.querySelector('.video-rendered-content');
+
+                if (!rawContentDiv || !renderedContentDiv) return;
+                let text = (rawContentDiv.textContent || '').trim();
+                renderedContentDiv.innerHTML = formatVideoAnalysis(text);
+            });
+        }
+
+        function parseFormalMarkdown(text) {
+            if (!text) return '';
+            const lines = text.split('\n');
+            let html = '';
+            let inList = false;
+
+            for (let i = 0; i < lines.length; i++) {
+                let line = lines[i].trim();
+                if (!line) { if (inList) { html += '</ul>'; inList = false; } continue; }
+
+                line = line.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                line = line.replace(/\*(.*?)\*/g, '<em>$1</em>');
+
+                if (line.match(/^# /)) {
+                    if (inList) { html += '</ul>'; inList = false; }
+                    html += `<h1>${line.replace(/^# /, '')}</h1>`;
+                } else if (line.match(/^## /)) {
+                    if (inList) { html += '</ul>'; inList = false; }
+                    html += `<h2>${line.replace(/^## /, '')}</h2>`;
+                } else if (line.match(/^### /)) {
+                    if (inList) { html += '</ul>'; inList = false; }
+                    let content = line.replace(/^### /, '');
+                    
+                    let parts = content.split('|').map(s => s.trim());
+                    if (parts.length === 3) {
+                        html += `<div class="h3-flex"><span class="title-left">${parts[0]}</span><span class="title-center">${parts[1]}</span><span class="title-right">${parts[2]}</span></div>`;
+                    } else if (parts.length === 2) {
+                        html += `<div class="h3-flex"><span class="title-left">${parts[0]}</span><span class="title-right">${parts[1]}</span></div>`;
+                    } else {
+                        let match = content.match(/(.*?)\s*(\([^)]+\)|\d{4}.*)$/);
+                        if (match) {
+                            html += `<div class="h3-flex"><span class="title-left">${match[1]}</span><span class="title-right">${match[2]}</span></div>`;
+                        } else {
+                            html += `<h3>${content}</h3>`;
+                        }
+                    }
+                } else if (line.match(/^[-*] /)) {
+                    if (!inList) { html += '<ul>'; inList = true; }
+                    html += `<li>${line.replace(/^[-*] /, '')}</li>`;
+                } else if (line.match(/^\d+\. /)) {
+                    if (!inList) { html += '<ul>'; inList = true; }
+                    html += `<li>${line.replace(/^\d+\. /, '')}</li>`;
+                } else {
+                    if (inList) { html += '</ul>'; inList = false; }
+                    html += `<p>${line}</p>`;
+                }
+            }
+            if (inList) { html += '</ul>'; }
+            return html;
+        }
+
+        function formatJD(text) {
+            if (!text) return '<p class="text-slate-400 italic">暂无目标职位要求</p>';
+            
+            text = text.replace(/\\n/g, '\n').trim();
+            const lines = text.split('\n');
+            let html = '';
+            let inList = false;
+
+            lines.forEach(line => {
+                line = line.trim();
+                if (!line) return;
+
+                if (/^(\d+[\.、：:]|[①②③④⑤⑥⑦⑧⑨⑩]|[-•*])\s*/.test(line)) {
+                    if (!inList) { html += '<ul>'; inList = true; }
+                    let cleanLine = line.replace(/^(\d+[\.、：:]|[①②③④⑤⑥⑦⑧⑨⑩]|[-•*])\s*/, '');
+                    cleanLine = cleanLine.replace(/^(.*?[:：])/, '<strong>$1</strong>');
+                    html += `<li>${cleanLine}</li>`;
+                } else {
+                    if (inList) { html += '</ul>'; inList = false; }
+                    let pLine = line.replace(/^(【.*?】|.*?[:：])/, '<strong>$1</strong>');
+                    html += `<p>${pLine}</p>`;
+                }
+            });
+            if (inList) html += '</ul>';
+
+            return html;
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            buildScoreSummaryCards(); processAnalysisBlocks(); initRadarChart();
+
+            const rawDataEl = document.getElementById('raw-resume-data');
+            const renderTarget = document.getElementById('rendered-resume');
+            if (rawDataEl && renderTarget) {
+                renderTarget.innerHTML = parseFormalMarkdown(rawDataEl.value);
+            }
+
+            const jobEl = document.getElementById('job-markdown');
+            if (jobEl) {
+                jobEl.innerHTML = formatJD(jobEl.textContent || jobEl.innerText);
+            }
+        });
+
+        function initRadarChart() {
+            const ctx = document.getElementById('scoreRadarChart');
+            if (!ctx || !interviewData.detailed_analysis) return;
+            const d = interviewData.detailed_analysis;
+            
+            new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['技术硬实力', '沟通表达', '逻辑与解题', '整体表现'],
+                    datasets: [{
+                        label: '得分',
+                        data: [d.technical_competency||0, d.communication_skills||0, d.problem_solving||0, d.overall_score||0],
+                        backgroundColor: 'rgba(99, 102, 241, 0.15)',
+                        borderColor: 'rgba(99, 102, 241, 0.8)',
+                        borderWidth: 2,
+                        pointBackgroundColor: '#fff',
+                        pointBorderColor: '#6366f1',
+                        pointHoverBackgroundColor: '#6366f1',
+                        pointHoverBorderColor: '#fff',
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        pointBorderWidth: 2,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            beginAtZero: true, max: 100,
+                            ticks: { stepSize: 20, display: false },
+                            grid: { color: 'rgba(203, 213, 225, 0.4)', circular: true },
+                            angleLines: { color: 'rgba(203, 213, 225, 0.4)' },
+                            pointLabels: { color: '#475569', font: { size: 12, weight: '700', family: 'Inter' }, padding: 15 }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                            titleFont: { family: 'Inter', size: 13, weight: '700' },
+                            bodyFont: { family: 'Inter', size: 14, weight: '600' },
+                            padding: 12, cornerRadius: 8,
+                            callbacks: { label: (ctx) => ` ${ctx.parsed.r.toFixed(1)} 分` }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

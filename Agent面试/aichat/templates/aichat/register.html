@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>注册 - TalentScope</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            DEFAULT: '#6366f1',
+                            hover: '#4f46e5',
+                            light: '#e0e7ff',
+                            accent: '#8b5cf6',
+                        }
+                    },
+                    animation: {
+                        'spin-slow': 'spin 8s linear infinite',
+                        'radar-sweep': 'radar 4s linear infinite',
+                        'wave': 'wave 1.2s ease-in-out infinite',
+                        'float': 'float 4s ease-in-out infinite',
+                        'float-delayed': 'float 4s ease-in-out 2s infinite',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        radar: {
+                            '0%': { transform: 'rotate(0deg)' },
+                            '100%': { transform: 'rotate(360deg)' },
+                        },
+                        wave: {
+                            '0%, 100%': { transform: 'scaleY(0.4)', opacity: '0.6' },
+                            '50%': { transform: 'scaleY(1)', opacity: '1' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-6px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; background-color: #f8fafc; }
+
+        .bg-glow-1 { background: radial-gradient(circle, rgba(99, 102, 241, 0.15) 0%, rgba(99, 102, 241, 0) 70%); }
+        .bg-glow-2 { background: radial-gradient(circle, rgba(139, 92, 246, 0.12) 0%, rgba(139, 92, 246, 0) 70%); }
+
+        .premium-canvas {
+            background: #ffffff;
+            border-radius: 24px;
+            box-shadow:
+                0 4px 6px -1px rgba(0, 0, 0, 0.02),
+                0 20px 40px -10px rgba(99, 102, 241, 0.08);
+        }
+
+        .entry-showcase { position: relative; overflow: hidden; flex: 1; min-height: 480px; }
+        .showcase-slide {
+            position: absolute; inset: 0; opacity: 0; visibility: hidden;
+            transform: translateY(12px) scale(0.98); transition: all 0.7s cubic-bezier(0.25, 1, 0.5, 1);
+            display: flex; flex-direction: column;
+        }
+        .showcase-slide.active { position: relative; opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
+
+        .progress-bar-container { width: 100%; height: 3px; background: #f1f5f9; border-radius: 2px; overflow: hidden; display: flex; }
+        .progress-segment { flex: 1; height: 100%; transition: background 0.4s ease; cursor: pointer; }
+        .progress-segment.active { background: #6366f1; }
+        .progress-segment:hover:not(.active) { background: #cbd5e1; }
+
+        .abstract-ui-container {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.8), 0 4px 12px -2px rgba(15, 23, 42, 0.03);
+            border-radius: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        @keyframes btnShimmer {
+            0% { transform: translateX(-100%) skewX(-15deg); }
+            100% { transform: translateX(200%) skewX(-15deg); }
+        }
+        .btn-shimmer {
+            position: absolute; top: 0; left: 0; width: 30%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: btnShimmer 3s infinite;
+        }
+
+        .bg-grid-pattern {
+            background-size: 20px 20px;
+            background-image: linear-gradient(to right, rgba(99,102,241,0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(99,102,241,0.04) 1px, transparent 1px);
+        }
+
+        .radar-sweep-bg {
+            background: conic-gradient(from 0deg, transparent 60%, rgba(99, 102, 241, 0.15) 100%);
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.2); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(99, 102, 241, 0.4); }
+
+        input[type="password"]::-ms-reveal,
+        input[type="password"]::-ms-clear { display: none !important; width: 0; height: 0; }
+        input[type="password"]::-webkit-contacts-auto-fill-button,
+        input[type="password"]::-webkit-credentials-auto-fill-button { visibility: hidden; display: none !important; pointer-events: none; }
+
+        .rule-item { transition: color 0.2s; }
+        .rule-item.valid { color: #6366f1; }
+        .rule-item.valid i { color: #6366f1; }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4 sm:p-8 overflow-x-hidden relative">
+
+    <div class="fixed top-[-10%] left-[-5%] w-[600px] h-[600px] bg-glow-1 blur-[80px] pointer-events-none z-0"></div>
+    <div class="fixed bottom-[-15%] right-[-5%] w-[700px] h-[700px] bg-glow-2 blur-[80px] pointer-events-none z-0"></div>
+
+    <main class="premium-canvas w-full max-w-[1150px] min-h-[740px] flex flex-col lg:flex-row relative z-10 overflow-hidden">
+
+        <div class="w-full lg:w-[48%] p-10 xl:p-14 flex flex-col justify-between relative bg-slate-50 border-r border-slate-100/80 overflow-hidden">
+
+            <div class="absolute inset-0 bg-grid-pattern pointer-events-none"></div>
+
+            <div class="relative z-10 flex items-center justify-between mb-10">
+                <div class="flex items-center gap-4">
+                    <div class="w-11 h-11 rounded-[12px] bg-gradient-to-br from-brand to-brand-accent p-[1px] shadow-lg shadow-brand/20">
+                        <div class="w-full h-full bg-white rounded-[11px] flex items-center justify-center text-brand">
+                            <svg viewBox="0 0 24 24" fill="none" class="w-6 h-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <circle cx="12" cy="12" r="4"></circle>
+                                <line x1="21.17" y1="8" x2="12" y2="8"></line>
+                                <line x1="3.95" y1="6.06" x2="8.54" y2="14"></line>
+                                <line x1="10.88" y1="21.94" x2="15.46" y2="14"></line>
+                            </svg>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-[20px] font-extrabold tracking-tight text-slate-900 leading-none">TalentScope</div>
+                        <div class="text-[12px] text-brand font-semibold tracking-wide mt-1">Enterprise AI Interview</div>
+                    </div>
+                </div>
+                <div class="text-[12px] font-bold tracking-[0.2em] text-slate-400 font-mono">
+                    <span id="step-counter" class="text-brand">01</span> / 04
+                </div>
+            </div>
+
+            <div class="entry-showcase relative z-10" id="left-carousel">
+
+                <div class="showcase-slide active" data-slide="0">
+                    <div class="abstract-ui-container w-full h-[180px] mb-8 flex items-center justify-center">
+                        <div class="absolute inset-0 bg-grid-pattern opacity-60"></div>
+                        <div class="relative w-32 h-32 flex items-center justify-center">
+                            <div class="absolute inset-0 rounded-full border border-brand/20"></div>
+                            <div class="absolute inset-2 rounded-full border border-dashed border-brand/30 animate-spin-slow"></div>
+                            <div class="absolute inset-0 rounded-full radar-sweep-bg animate-radar-sweep"></div>
+                            <div class="w-3 h-3 rounded-full bg-brand shadow-[0_0_12px_#6366f1] z-10 animate-pulse-slow"></div>
+                            <div class="absolute top-2 right-4 w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></div>
+                        </div>
+                        <div class="absolute left-6 top-6 bg-white/90 backdrop-blur-md border border-slate-100/50 p-2.5 rounded-xl shadow-[0_8px_24px_-4px_rgba(0,0,0,0.05)] animate-float">
+                            <div class="flex items-center gap-2 mb-1.5">
+                                <div class="w-1.5 h-1.5 rounded-full bg-brand"></div>
+                                <div class="text-[10px] font-bold text-slate-400">ANALYSIS</div>
+                            </div>
+                            <div class="w-16 h-1.5 bg-slate-100 rounded-full mb-1"></div>
+                            <div class="w-10 h-1.5 bg-brand-light rounded-full"></div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h2 class="text-[26px] font-extrabold text-slate-900 leading-[1.2] tracking-tight mb-3">AI 综合素质测评</h2>
+                        <p class="text-[14px] text-slate-500 leading-[1.7] mb-6 pr-4">
+                            精准、客观、深度的评测体验。验证身份后，系统将为您开启专属的沉浸式空间，精准构建人才画像。
+                        </p>
+                        <div class="grid grid-cols-1 gap-3">
+                            <div class="flex items-start gap-3 bg-white/60 border border-white p-3.5 rounded-2xl shadow-[0_2px_8px_rgba(0,0,0,0.02)]">
+                                <div class="w-9 h-9 rounded-xl bg-indigo-50 text-brand flex items-center justify-center mt-0.5 border border-indigo-100/50">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"></rect><circle cx="9" cy="10" r="3"></circle><path d="M4 18v-1a4 4 0 0 1 4-4h2a4 4 0 0 1 4 4v1"></path><path d="M16 10h3M16 14h3"></path></svg>
+                                </div>
+                                <div>
+                                    <h4 class="text-[13px] font-bold text-slate-800">身份核验系统</h4>
+                                    <p class="text-[12px] text-slate-500 mt-0.5">多重比对技术，安全匹配专属数字档案。</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start gap-3 bg-white/60 border border-white p-3.5 rounded-2xl shadow-[0_2px_8px_rgba(0,0,0,0.02)]">
+                                <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-500 flex items-center justify-center mt-0.5 border border-purple-100/50">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 20 7.5 20 16.5 12 21 4 16.5 4 7.5"></polygon><path d="M12 3v18M20 7.5L4 16.5M4 7.5l16 9"></path></svg>
+                                </div>
+                                <div>
+                                    <h4 class="text-[13px] font-bold text-slate-800">智能雷达图谱</h4>
+                                    <p class="text-[12px] text-slate-500 mt-0.5">结构化输出六边形潜能与素质水平分析。</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="showcase-slide" data-slide="1">
+                    <div class="abstract-ui-container w-full h-[180px] mb-8 flex items-center justify-center bg-gradient-to-br from-slate-100/50 to-slate-50/20 overflow-hidden relative">
+                        <div class="absolute inset-0 bg-grid-pattern opacity-50"></div>
+                        <div class="absolute w-[180px] h-[180px] rounded-full border-[0.5px] border-blue-500/10 shadow-[inset_0_0_30px_rgba(59,130,246,0.05)] flex items-center justify-center">
+                            <div class="w-[140px] h-[140px] rounded-full border border-blue-500/20 flex items-center justify-center animate-spin-slow">
+                                <svg class="absolute inset-0 w-full h-full text-blue-500/30" viewBox="0 0 100 100"><circle cx="50" cy="50" r="49" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 8"/></svg>
+                            </div>
+                        </div>
+                        <div class="relative z-10 w-16 h-16 bg-white rounded-[18px] shadow-[0_12px_24px_-6px_rgba(59,130,246,0.2)] border border-blue-50 flex items-center justify-center animate-float">
+                            <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-blue-50 to-blue-100/50 text-blue-600 flex items-center justify-center border border-blue-200/40">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/></svg>
+                            </div>
+                        </div>
+                        <div class="absolute left-6 top-8 bg-white/90 backdrop-blur-md border border-slate-100 px-3 py-1.5 rounded-lg shadow-sm animate-float-delayed flex items-center gap-2">
+                            <div class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></div>
+                            <span class="text-[10px] font-mono font-bold text-slate-500 tracking-wider">AES-256</span>
+                        </div>
+                        <div class="absolute right-6 bottom-8 bg-white/90 backdrop-blur-md border border-slate-100 px-3 py-1.5 rounded-lg shadow-sm animate-float flex items-center gap-2">
+                            <svg class="w-3 h-3 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                            <span class="text-[10px] font-mono font-bold text-slate-500 tracking-wider">E2EE ACTIVATED</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h2 class="text-[26px] font-extrabold text-slate-900 leading-[1.2] tracking-tight mb-3">身份与隐私安全</h2>
+                        <p class="text-[14px] text-slate-500 leading-[1.7] mb-6 pr-4">
+                            采用金融级别的端到端加密技术，影像与声纹实时脱敏，确保您的数字资产绝对安全。
+                        </p>
+                        <div class="grid grid-cols-1 gap-3">
+                            <div class="flex items-start gap-3 bg-white/60 border border-white p-3.5 rounded-2xl shadow-[0_2px_8px_rgba(0,0,0,0.02)]">
+                                <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-500 flex items-center justify-center mt-0.5 border border-blue-100/50">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="M3 9l9-5 9 5-9 5-9-5z"></path><path d="M3 15l9 5 9-5"></path></svg>
+                                </div>
+                                <div>
+                                    <h4 class="text-[13px] font-bold text-slate-800">全链路隔离存储</h4>
+                                    <p class="text-[12px] text-slate-500 mt-0.5">全动态数据脱敏加密，严格遵循隐私保护合规标准。</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start gap-3 bg-white/60 border border-white p-3.5 rounded-2xl shadow-[0_2px_8px_rgba(0,0,0,0.02)]">
+                                <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-500 flex items-center justify-center mt-0.5 border border-emerald-100/50">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"></path><path d="M12 16a6 6 0 0 1-5.5-3.5"></path><path d="M17.5 12.5A6 6 0 0 0 12 4"></path><path d="M6 9a9 9 0 0 1 12.5-4"></path><path d="M18 16a9 9 0 0 1-12 0"></path></svg>
+                                </div>
+                                <div>
+                                    <h4 class="text-[13px] font-bold text-slate-800">生物级身份绑定</h4>
+                                    <p class="text-[12px] text-slate-500 mt-0.5">加密后的特征码与候选人凭证唯一绑定，防篡改。</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="showcase-slide" data-slide="2">
+                    <div class="abstract-ui-container w-full h-[180px] mb-8 flex items-center justify-center">
+                        <div class="flex items-end gap-1.5 h-16 relative z-10">
+                            <div class="w-2.5 bg-brand-light rounded-full animate-wave" style="height: 40%"></div>
+                            <div class="w-2.5 bg-brand/40 rounded-full animate-wave" style="height: 70%; animation-delay: 0.1s"></div>
+                            <div class="w-2.5 bg-brand rounded-full animate-wave shadow-[0_0_12px_#6366f1]" style="height: 100%; animation-delay: 0.2s"></div>
+                            <div class="w-2.5 bg-brand/60 rounded-full animate-wave" style="height: 80%; animation-delay: 0.3s"></div>
+                            <div class="w-2.5 bg-brand/30 rounded-full animate-wave" style="height: 50%; animation-delay: 0.4s"></div>
+                        </div>
+                        <div class="absolute bottom-4 right-4 bg-white border border-slate-100 px-3 py-1.5 rounded-full shadow-sm flex items-center gap-2">
+                            <span class="relative flex h-2 w-2">
+                              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                              <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                            </span>
+                            <span class="text-[10px] font-bold text-slate-600 font-mono">SYSTEM READY</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h2 class="text-[26px] font-extrabold text-slate-900 leading-[1.2] tracking-tight mb-3">环境感知与优化</h2>
+                        <p class="text-[14px] text-slate-500 leading-[1.7] mb-6 pr-4">
+                            依托强大的视听引擎，在接入大厅前自动检测并调优设备状态，保障交互体验流畅。
+                        </p>
+                        <div class="grid grid-cols-1 gap-3">
+                            <div class="flex items-start gap-3 bg-white/60 border border-white p-3.5 rounded-2xl shadow-[0_2px_8px_rgba(0,0,0,0.02)]">
+                                <div class="w-9 h-9 rounded-xl bg-orange-50 text-orange-500 flex items-center justify-center mt-0.5 border border-orange-100/50">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"></path><path d="M8 8v8"></path><path d="M16 6v12"></path><path d="M4 11v2"></path><path d="M20 10v4"></path><path d="M18 3l1 1-1 1-1-1 1-1z" fill="currentColor"></path></svg>
+                                </div>
+                                <div>
+                                    <h4 class="text-[13px] font-bold text-slate-800">声学降噪处理</h4>
+                                    <p class="text-[12px] text-slate-500 mt-0.5">检测麦克风底噪并实时启用智能消除算法。</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start gap-3 bg-white/60 border border-white p-3.5 rounded-2xl shadow-[0_2px_8px_rgba(0,0,0,0.02)]">
+                                <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-500 flex items-center justify-center mt-0.5 border border-emerald-100/50">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.5a15 15 0 0 1 14-2.5"></path><path d="M5 13.5a11 11 0 0 1 9.5-1"></path><path d="M8.5 17.5a5 5 0 0 1 4.5-.5"></path><circle cx="10" cy="20" r="1" fill="currentColor"></circle><path d="M18 11l-3 4h4l-3 5"></path></svg>
+                                </div>
+                                <div>
+                                    <h4 class="text-[13px] font-bold text-slate-800">弱网自适应补偿</h4>
+                                    <p class="text-[12px] text-slate-500 mt-0.5">监控网络延迟，动态调节画质保障连接稳定。</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="showcase-slide" data-slide="3">
+                    <div class="abstract-ui-container w-full h-[180px] mb-8 flex flex-col justify-center px-8 gap-4">
+                        <div class="absolute inset-0 bg-slate-50/50"></div>
+                        <div class="relative w-[75%] bg-white rounded-2xl rounded-tl-sm border border-slate-100 shadow-sm p-3 self-start animate-float flex items-center gap-3">
+                            <div class="w-6 h-6 rounded-full bg-brand-light flex items-center justify-center">
+                                <div class="w-2.5 h-2.5 rounded-full bg-brand"></div>
+                            </div>
+                            <div class="flex-1 space-y-2">
+                                <div class="w-full h-1.5 bg-slate-100 rounded-full"></div>
+                                <div class="w-1/2 h-1.5 bg-slate-100 rounded-full"></div>
+                            </div>
+                        </div>
+                        <div class="relative w-[65%] bg-gradient-to-r from-brand to-brand-accent rounded-2xl rounded-tr-sm shadow-md p-3.5 self-end animate-float-delayed flex flex-col gap-2">
+                            <div class="w-full h-1.5 bg-white/30 rounded-full"></div>
+                            <div class="w-2/3 h-1.5 bg-white/30 rounded-full"></div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h2 class="text-[26px] font-extrabold text-slate-900 leading-[1.2] tracking-tight mb-3">全景自适应交互</h2>
+                        <p class="text-[14px] text-slate-500 leading-[1.7] mb-6 pr-4">
+                            告别刻板题库。AI 将基于您的履历与实时回答，如同真人般展开深度探索式对话。
+                        </p>
+                        <div class="grid grid-cols-1 gap-3">
+                            <div class="flex items-start gap-3 bg-white/60 border border-white p-3.5 rounded-2xl shadow-[0_2px_8px_rgba(0,0,0,0.02)]">
+                                <div class="w-9 h-9 rounded-xl bg-pink-50 text-pink-500 flex items-center justify-center mt-0.5 border border-pink-100/50">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="6" r="3"></circle><circle cx="18" cy="18" r="3"></circle><path d="M8.5 10.5L15.5 7.5M8.5 13.5L15.5 16.5"></path><circle cx="12" cy="12" r="1.5" fill="currentColor"></circle></svg>
+                                </div>
+                                <div>
+                                    <h4 class="text-[13px] font-bold text-slate-800">动态连环追问</h4>
+                                    <p class="text-[12px] text-slate-500 mt-0.5">上下文深度感知，顺着回答脉络深挖真实水平。</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start gap-3 bg-white/60 border border-white p-3.5 rounded-2xl shadow-[0_2px_8px_rgba(0,0,0,0.02)]">
+                                <div class="w-9 h-9 rounded-xl bg-cyan-50 text-cyan-500 flex items-center justify-center mt-0.5 border border-cyan-100/50">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21c3 0 5-2.5 7-6.5S13 3 16 3h5"></path><circle cx="21" cy="3" r="2.5"></circle><circle cx="3" cy="21" r="2.5"></circle><path d="M9 10l2-2-2-2M15 14l2 2-2 2"></path></svg>
+                                </div>
+                                <div>
+                                    <h4 class="text-[13px] font-bold text-slate-800">个性化路径生成</h4>
+                                    <p class="text-[12px] text-slate-500 mt-0.5">实时生成不同难度的探索分支，拒绝套路化。</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="relative z-10 mt-6 pt-6 border-t border-slate-200/50">
+                <div class="progress-bar-container" id="showcase-indicators">
+                    <div class="progress-segment active" data-index="0"></div>
+                    <div class="progress-segment" data-index="1"></div>
+                    <div class="progress-segment" data-index="2"></div>
+                    <div class="progress-segment" data-index="3"></div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="w-full lg:w-[52%] p-8 sm:p-12 xl:p-16 flex flex-col justify-center items-center relative z-10 bg-white">
+            <div class="w-full max-w-[380px] mx-auto flex flex-col">
+
+                <div class="mb-8">
+                    <h2 class="text-[28px] font-extrabold text-slate-900 tracking-tight mb-2">注册档案</h2>
+                    <p class="text-[14px] text-slate-500">创建候选人账号，完成后即可登录进入面试流程。</p>
+                </div>
+
+                <div class="flex p-1.5 bg-slate-50 rounded-xl mb-8 border border-slate-100/50">
+                    <button type="button" class="flex-1 py-2.5 text-center text-[14px] font-semibold rounded-lg text-slate-500 hover:text-slate-700 transition-all" onclick="window.location.href='{% url 'login' %}'">
+                        账号登录
+                    </button>
+                    <button type="button" class="flex-1 py-2.5 text-center text-[14px] font-bold rounded-lg bg-white text-brand shadow-[0_2px_8px_rgba(0,0,0,0.04)] transition-all" onclick="window.location.href='{% url 'register' %}'">
+                        注册档案
+                    </button>
+                </div>
+
+                {% if messages or form.non_field_errors %}
+                    <div class="mb-6 space-y-2">
+                        {% for message in messages %}
+                            <div class="px-4 py-3 rounded-xl text-[13px] font-medium border {% if message.tags == 'error' %}bg-rose-50 text-rose-600 border-rose-100{% else %}bg-indigo-50 text-brand border-indigo-100{% endif %}">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                        {% for err in form.non_field_errors %}
+                            <div class="px-4 py-3 rounded-xl text-[13px] font-medium border bg-rose-50 text-rose-600 border-rose-100">{{ err }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <form method="post" class="w-full">
+                    {% csrf_token %}
+
+                    <div class="mb-5">
+                        <label for="{{ form.username.id_for_label }}" class="block text-[14px] font-bold text-slate-800 mb-2">用户名</label>
+                        <div class="relative">
+                            <div class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"></path></svg>
+                            </div>
+                            {{ form.username }}
+                        </div>
+                        {% if form.username.errors %}
+                            <p class="text-rose-500 text-[12px] mt-1.5">{{ form.username.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-5">
+                        <label for="{{ form.password1.id_for_label }}" class="block text-[14px] font-bold text-slate-800 mb-2">密码</label>
+                        <div class="relative">
+                            <div class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none z-[1]">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"></path></svg>
+                            </div>
+                            {{ form.password1 }}
+                            <button type="button" onclick="togglePassword(this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-2 transition-colors outline-none z-[1]" aria-label="显示密码">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                            </button>
+                        </div>
+                        {% if form.password1.errors %}
+                            <p class="text-rose-500 text-[12px] mt-1.5">{{ form.password1.errors.0 }}</p>
+                        {% endif %}
+                        <div class="mt-2 flex gap-3 flex-wrap" id="password-rules">
+                            <span class="rule-item text-[11px] text-slate-400" data-rule="length"><i class="fa fa-circle text-[4px] mr-1 align-middle"></i>≥8字符</span>
+                            <span class="rule-item text-[11px] text-slate-400" data-rule="not-numeric"><i class="fa fa-circle text-[4px] mr-1 align-middle"></i>非纯数字</span>
+                        </div>
+                    </div>
+
+                    <div class="mb-8">
+                        <label for="{{ form.password2.id_for_label }}" class="block text-[14px] font-bold text-slate-800 mb-2">确认密码</label>
+                        <div class="relative">
+                            <div class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none z-[1]">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"></path></svg>
+                            </div>
+                            {{ form.password2 }}
+                            <button type="button" onclick="togglePassword(this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-2 transition-colors outline-none z-[1]" aria-label="显示密码">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                            </button>
+                        </div>
+                        {% if form.password2.errors %}
+                            <p class="text-rose-500 text-[12px] mt-1.5">{{ form.password2.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+
+                    <button type="submit" class="relative overflow-hidden w-full py-3.5 bg-brand hover:bg-brand-hover text-white rounded-xl font-bold text-[15px] flex items-center justify-center transition-all active:scale-[0.98] shadow-[0_6px_20px_-4px_rgba(99,102,241,0.4)] mt-4">
+                        <div class="btn-shimmer"></div>
+                        <span class="relative z-10 flex items-center gap-2">
+                            注册并进入系统 <i class="fa fa-arrow-right text-[12px]"></i>
+                        </span>
+                    </button>
+                </form>
+
+                <div class="mt-10">
+                    <div class="relative flex items-center justify-center mb-6">
+                        <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200/60"></div></div>
+                        <div class="relative px-4 text-[13px] font-medium text-slate-400 bg-white">其他注册方式</div>
+                    </div>
+
+                    <div class="flex gap-4">
+                        <button type="button" class="flex-1 py-3 bg-white border border-slate-200 rounded-xl hover:border-slate-300 hover:text-slate-700 transition-all flex items-center justify-center text-slate-500 shadow-sm">
+                            <i class="fa fa-weixin text-[20px]"></i>
+                        </button>
+                        <button type="button" class="flex-1 py-3 bg-white border border-slate-200 rounded-xl hover:border-slate-300 hover:text-slate-700 transition-all flex items-center justify-center text-slate-500 shadow-sm">
+                            <i class="fa fa-github text-[20px]"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mt-10 text-center text-[13px] text-slate-400 font-medium">
+                    注册即代表同意 <a href="#" class="text-brand hover:underline transition-colors">服务条款</a> 与 <a href="#" class="text-brand hover:underline transition-colors">隐私政策</a>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        const INPUT_CLASS = 'w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-[14px] text-slate-900 placeholder-slate-400 focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all outline-none';
+        const PASS_CLASS = 'w-full pl-11 pr-12 py-3 bg-white border border-slate-200 rounded-xl text-[14px] text-slate-900 placeholder-slate-400 focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all outline-none';
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const u = document.getElementById('id_username');
+            const p1 = document.getElementById('id_password1');
+            const p2 = document.getElementById('id_password2');
+            if (u) {
+                u.className = INPUT_CLASS;
+                u.setAttribute('placeholder', '请输入用户名');
+                u.setAttribute('autocomplete', 'username');
+            }
+            if (p1) {
+                p1.className = PASS_CLASS;
+                p1.setAttribute('placeholder', '请输入安全密码');
+                p1.setAttribute('autocomplete', 'new-password');
+            }
+            if (p2) {
+                p2.className = PASS_CLASS;
+                p2.setAttribute('placeholder', '请再次输入密码');
+                p2.setAttribute('autocomplete', 'new-password');
+            }
+
+            if (p1) {
+                p1.addEventListener('input', function() {
+                    const val = this.value;
+                    const rules = document.getElementById('password-rules');
+                    if (!rules) return;
+
+                    const lengthRule = rules.querySelector('[data-rule="length"]');
+                    const numericRule = rules.querySelector('[data-rule="not-numeric"]');
+
+                    if (lengthRule) {
+                        if (val.length >= 8) {
+                            lengthRule.classList.add('valid');
+                            lengthRule.querySelector('i').className = 'fa fa-check-circle text-[6px] mr-1 align-middle';
+                        } else {
+                            lengthRule.classList.remove('valid');
+                            lengthRule.querySelector('i').className = 'fa fa-circle text-[4px] mr-1 align-middle';
+                        }
+                    }
+
+                    if (numericRule) {
+                        if (val.length > 0 && !/^\d+$/.test(val)) {
+                            numericRule.classList.add('valid');
+                            numericRule.querySelector('i').className = 'fa fa-check-circle text-[6px] mr-1 align-middle';
+                        } else {
+                            numericRule.classList.remove('valid');
+                            numericRule.querySelector('i').className = 'fa fa-circle text-[4px] mr-1 align-middle';
+                        }
+                    }
+                });
+            }
+        });
+
+        function togglePassword(btn) {
+            const input = btn.previousElementSibling;
+            if (!input || input.tagName !== 'INPUT') return;
+            if (input.type === 'password') {
+                input.type = 'text';
+                btn.innerHTML = `<svg class="w-5 h-5 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path></svg>`;
+            } else {
+                input.type = 'password';
+                btn.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>`;
+            }
+        }
+
+        (function() {
+            const panel = document.getElementById('left-carousel');
+            const slides = document.querySelectorAll('.showcase-slide');
+            const indicators = document.querySelectorAll('.progress-segment');
+            const stepCounter = document.getElementById('step-counter');
+            let current = 0;
+            let timer = null;
+            const INTERVAL = 5000;
+
+            function goTo(index) {
+                if (index < 0) index = slides.length - 1;
+                if (index >= slides.length) index = 0;
+                current = index;
+
+                slides.forEach((s, i) => s.classList.toggle('active', i === current));
+                indicators.forEach((t, i) => t.classList.toggle('active', i === current));
+                if (stepCounter) stepCounter.textContent = '0' + (current + 1);
+            }
+
+            function next() { goTo(current + 1); }
+
+            function startTimer() {
+                if (timer) clearInterval(timer);
+                timer = setInterval(next, INTERVAL);
+            }
+
+            function stopTimer() {
+                if (timer) { clearInterval(timer); timer = null; }
+            }
+
+            indicators.forEach((ind, i) => {
+                ind.addEventListener('click', () => {
+                    goTo(i);
+                    startTimer();
+                });
+            });
+
+            if (panel) {
+                panel.addEventListener('mouseenter', stopTimer);
+                panel.addEventListener('mouseleave', startTimer);
+            }
+
+            startTimer();
+        })();
+    </script>
+</body>
+</html>

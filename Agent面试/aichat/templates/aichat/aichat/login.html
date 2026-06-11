@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 - TalentScope</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', system-ui, sans-serif; scrollbar-gutter: stable; background-color: #f4f7fb; }
+
+        /* 背景流体极光光效 - 统一为蓝紫基调 */
+        .auth-scene {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+        }
+
+        .scene-glow {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.6;
+            pointer-events: none;
+            animation: floatGlow 10s infinite alternate ease-in-out;
+        }
+
+        /* 靛蓝色光晕 (替代原粉色) */
+        .scene-glow-1 {
+            width: 500px;
+            height: 500px;
+            top: -150px;
+            left: -100px;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.18) 0%, rgba(99, 102, 241, 0) 70%);
+        }
+
+        /* 蓝青色光晕 */
+        .scene-glow-2 {
+            width: 600px;
+            height: 600px;
+            right: -150px;
+            bottom: -200px;
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.15) 0%, rgba(56, 189, 248, 0) 70%);
+            animation-delay: -5s;
+        }
+        
+        /* 深紫色光晕 */
+        .scene-glow-3 {
+            width: 400px;
+            height: 400px;
+            top: 40%;
+            left: 30%;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.12) 0%, rgba(139, 92, 246, 0) 70%);
+            animation-delay: -2s;
+        }
+
+        @keyframes floatGlow {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(30px, -30px) scale(1.1); }
+        }
+
+        .scene-grid {
+            position: relative;
+            z-index: 1;
+            width: min(1320px, 96%);
+            height: min(600px, 92dvh);
+            min-height: min(560px, 85dvh);
+            display: grid;
+            grid-template-columns: minmax(0, 1.85fr) minmax(360px, 1fr);
+            gap: 24px;
+            align-items: stretch;
+            animation: authFadeIn 0.5s ease-out forwards;
+            flex-shrink: 0;
+        }
+
+        /* 面板通用毛玻璃质感 */
+        .glass-panel {
+            border-radius: 24px;
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 10px 40px -10px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255,255,255,0.8);
+        }
+
+        /* ===== Left Panel ===== */
+        .entry-panel {
+            padding: 32px 36px 28px;
+            color: #334155;
+            display: flex;
+            flex-direction: column;
+            min-height: 520px;
+        }
+
+        .brand-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        /* Logo 蓝紫渐变 */
+        .brand-mark {
+            width: 56px;
+            height: 56px;
+            border-radius: 18px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #3b82f6 0%, #6366f1 50%, #8b5cf6 100%);
+            color: white;
+            font-size: 22px;
+            box-shadow: 0 4px 14px rgba(99, 102, 241, 0.25);
+        }
+
+        .flow-progress {
+            display: flex;
+            align-items: center;
+            gap: 0;
+            margin-top: 24px;
+            padding: 14px 20px;
+            background: rgba(255, 255, 255, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+        }
+
+        .flow-node { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+        .flow-node-dot {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 700;
+            flex-shrink: 0;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .flow-node-dot.active {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+        }
+
+        .flow-node-dot.upcoming { background: #e2e8f0; color: #94a3b8; }
+        .flow-node-label { font-size: 14px; font-weight: 600; white-space: nowrap; transition: color 0.3s; }
+        .flow-node-label.active { color: #1e293b; }
+        .flow-node-label.upcoming { color: #94a3b8; }
+
+        .flow-connector {
+            flex: 1;
+            height: 2px;
+            margin: 0 8px;
+            background: rgba(226, 232, 240, 0.8);
+            border-radius: 1px;
+            min-width: 16px;
+        }
+
+        .entry-showcase {
+            flex: 1;
+            min-height: 180px;
+            position: relative;
+            margin-top: 20px;
+            overflow: hidden;
+        }
+
+        .showcase-slide {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateX(12px);
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .showcase-slide.active {
+            position: relative;
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(0);
+        }
+
+        .showcase-header { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+
+        .showcase-icon-wrap {
+            width: 52px;
+            height: 52px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        .showcase-icon-wrap.dark {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+        }
+
+        .showcase-icon-wrap.blue { background: #eff6ff; color: #3b82f6; }
+        .showcase-icon-wrap.green { background: #f0fdf4; color: #22c55e; }
+        .showcase-icon-wrap.indigo { background: #eef2ff; color: #4f46e5; }
+
+        @keyframes iconPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.15); }
+            50% { box-shadow: 0 0 0 10px rgba(79, 70, 229, 0); }
+        }
+
+        .showcase-slide.active .showcase-icon-wrap.dark { animation: iconPulse 2.5s ease-in-out infinite; }
+
+        .showcase-title { font-size: 22px; font-weight: 800; color: #0f172a; letter-spacing: -0.02em; line-height: 1.3; }
+        .showcase-subtitle { font-size: 14px; color: #4f46e5; font-weight: 600; margin-top: 2px; }
+        .showcase-desc { font-size: 15px; color: #475569; line-height: 1.7; margin-bottom: 16px; }
+
+        .showcase-steps { display: flex; flex-direction: column; gap: 10px; }
+
+        .showcase-step {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 16px;
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            border-radius: 14px;
+            transition: all 0.3s;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+        }
+
+        .showcase-step:hover {
+            transform: translateX(4px);
+            background: #ffffff;
+            border-color: #e2e8f0;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+        }
+
+        .showcase-step-num {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            background: #f1f5f9;
+            color: #475569;
+            font-size: 14px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all 0.3s;
+        }
+
+        .showcase-step:hover .showcase-step-num {
+            background: #4f46e5;
+            color: white;
+        }
+
+        .showcase-step-body { flex: 1; }
+        .showcase-step-text { font-size: 15px; font-weight: 600; color: #1e293b; }
+        .showcase-step-meta { font-size: 13px; color: #64748b; margin-top: 2px; }
+
+        .showcase-tips { display: flex; flex-direction: column; gap: 10px; }
+
+        .showcase-tip {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 12px;
+            font-size: 14px;
+            color: #475569;
+            font-weight: 500;
+            transition: all 0.2s;
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+
+        .showcase-tip:hover { background: #ffffff; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); }
+        .showcase-tip-icon { width: 32px; height: 32px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+        .showcase-tip-icon.blue { background: #eff6ff; color: #3b82f6; }
+        .showcase-tip-icon.green { background: #f0fdf4; color: #22c55e; }
+        .showcase-tip-icon.amber { background: #fffbeb; color: #f59e0b; }
+        .showcase-tip-icon.indigo { background: #eef2ff; color: #4f46e5; }
+
+        /* Bottom Nav */
+        .showcase-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid rgba(226, 232, 240, 0.6);
+        }
+
+        .showcase-indicators { display: flex; gap: 8px; }
+        .showcase-indicator { height: 6px; border-radius: 3px; cursor: pointer; transition: all 0.35s ease; }
+        .showcase-indicator.active { width: 36px; background: #4f46e5; }
+        .showcase-indicator:not(.active) { width: 12px; background: #cbd5e1; }
+        .showcase-indicator:hover:not(.active) { background: #94a3b8; }
+
+        .showcase-arrows { display: flex; gap: 6px; }
+        .showcase-arrow {
+            width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+            color: #64748b; cursor: pointer; transition: all 0.2s; background: rgba(255,255,255,0.5); border: 1px solid rgba(255,255,255,0.8);
+        }
+        .showcase-arrow:hover { color: #1e293b; background: #ffffff; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+
+        /* ===== Right Panel ===== */
+        .form-panel {
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s;
+            justify-content: center;
+        }
+
+        /* 纯蓝紫渐变强调条 */
+        .form-accent-bar { height: 4px; background: linear-gradient(90deg, #2563eb 0%, #4f46e5 50%, #7c3aed 100%); }
+
+        /* 取消滚动条，通过 flex 平分纵向空间 */
+        .form-inner { 
+            padding: 24px 32px; 
+            flex: 1; 
+            display: flex; 
+            flex-direction: column; 
+            overflow: hidden; 
+            justify-content: space-between; 
+        }
+
+        .form-badge {
+            display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px;
+            border-radius: 20px; background: #eef2ff; color: #4f46e5;
+            font-size: 12px; font-weight: 700; letter-spacing: 0.05em;
+        }
+
+        .form-title { margin-top: 10px; font-size: 24px; font-weight: 800; color: #0f172a; letter-spacing: -0.02em; }
+        .form-desc { margin-top: 4px; font-size: 14px; color: #64748b; line-height: 1.5; }
+
+        .auth-toggle { display: flex; margin-top: 16px; padding: 4px; background: rgba(241, 245, 249, 0.7); border-radius: 14px; }
+        .auth-toggle-btn {
+            flex: 1; padding: 10px 0; text-align: center; font-size: 14px; font-weight: 600; border-radius: 10px;
+            cursor: pointer; transition: all 0.3s; border: none; background: none; color: #64748b;
+        }
+        .auth-toggle-btn.active { background: white; color: #4f46e5; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06); }
+        .auth-toggle-btn:not(.active):hover { color: #1e293b; background: rgba(255,255,255,0.4); }
+
+        .auth-form { margin-top: 16px; flex: none; }
+        
+        .input-label { display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px; }
+        .input-field {
+            width: 100%; padding: 12px 16px; border: 1px solid #cbd5e1; border-radius: 12px; font-size: 14px;
+            background: rgba(255, 255, 255, 0.8); color: #0f172a; transition: all 0.2s;
+        }
+        .input-field:focus { border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15); background: white; outline: none; }
+        .input-field::placeholder { color: #94a3b8; }
+
+        /* 主按钮蓝紫渐变 */
+        .btn-primary {
+            position: relative; overflow: hidden; width: 100%; padding: 14px 20px; margin-top: 20px; border: none;
+            border-radius: 12px; background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); color: white;
+            font-size: 15px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center;
+            gap: 8px; transition: all 0.3s ease; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+        }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(79, 70, 229, 0.4); }
+        .btn-primary:active { transform: translateY(0) scale(0.98); }
+
+        @keyframes btnShimmer {
+            0% { transform: translateX(-100%) skewX(-15deg); }
+            100% { transform: translateX(200%) skewX(-15deg); }
+        }
+
+        .btn-shimmer {
+            position: absolute; top: 0; left: 0; width: 30%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            animation: btnShimmer 3s infinite;
+        }
+
+        .password-wrapper { position: relative; }
+        .password-toggle {
+            position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: #94a3b8;
+            cursor: pointer; padding: 4px; transition: color 0.2s; background: none; border: none; font-size: 15px;
+        }
+        .password-toggle:hover { color: #4f46e5; }
+
+        .trust-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; justify-content: center; }
+        .trust-pill {
+            display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 8px;
+            background: rgba(248, 250, 252, 0.6); border: 1px solid rgba(226, 232, 240, 0.8); color: #64748b; font-size: 11px; font-weight: 600;
+        }
+        .trust-pill i { color: #94a3b8; font-size: 10px;}
+
+        .form-footer { margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(226, 232, 240, 0.6); text-align: center; }
+        .form-footer-text { font-size: 12px; color: #94a3b8; font-weight: 500; }
+
+        .auth-form-content { animation: authFadeIn 0.6s ease-out forwards; }
+        @keyframes authFadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        @media (max-width: 1024px) {
+            body { overflow-y: auto; height: auto; min-height: 100vh; }
+            .scene-grid { grid-template-columns: 1fr; margin-top: 20px; margin-bottom: 20px; }
+            .entry-panel, .form-panel { min-height: auto; }
+            .entry-panel { padding: 24px; }
+            .form-inner { padding: 24px; min-height: auto; }
+            .entry-showcase { min-height: 280px; }
+            .flow-progress { overflow-x: auto; }
+        }
+    </style>
+</head>
+<body class="h-dvh min-h-[600px] auth-scene flex items-center justify-center p-2 lg:p-4 overflow-hidden">
+    <div class="scene-glow scene-glow-1"></div>
+    <div class="scene-glow scene-glow-2"></div>
+    <div class="scene-glow scene-glow-3"></div>
+
+    <div class="scene-grid">
+        <section class="glass-panel entry-panel" id="entry-panel">
+            <div class="brand-row">
+                <div class="brand-mark">
+                    <i class="fa fa-diamond"></i>
+                </div>
+                <div>
+                    <div class="text-[20px] font-extrabold tracking-tight text-slate-900">TalentScope</div>
+                    <div class="text-[14px] text-indigo-600 mt-0.5 font-semibold tracking-wide">Enterprise AI Interview Platform</div>
+                </div>
+            </div>
+
+            <div class="flow-progress">
+                <div class="flow-node">
+                    <span class="flow-node-dot active"><i class="fa fa-sign-in" style="font-size:14px"></i></span>
+                    <span class="flow-node-label active">登录</span>
+                </div>
+                <div class="flow-connector"></div>
+                <div class="flow-node">
+                    <span class="flow-node-dot upcoming">2</span>
+                    <span class="flow-node-label upcoming">设备检测</span>
+                </div>
+                <div class="flow-connector"></div>
+                <div class="flow-node">
+                    <span class="flow-node-dot upcoming">3</span>
+                    <span class="flow-node-label upcoming">面试准备</span>
+                </div>
+                <div class="flow-connector"></div>
+                <div class="flow-node">
+                    <span class="flow-node-dot upcoming">4</span>
+                    <span class="flow-node-label upcoming">正式面试</span>
+                </div>
+            </div>
+
+            <div class="entry-showcase">
+                <div class="showcase-slide active" data-slide="0">
+                    <div class="showcase-header" style="margin-bottom: 12px;">
+                        <div class="showcase-icon-wrap dark" style="width: 44px; height: 44px; font-size: 18px;">
+                            <i class="fa fa-snowflake-o"></i>
+                        </div>
+                        <div>
+                            <h2 class="showcase-title" style="font-size: 20px;">AI 综合素质测评</h2>
+                            <p class="showcase-subtitle" style="font-size: 13px;">精准 · 客观 · 深度</p>
+                        </div>
+                    </div>
+                    <p class="showcase-desc" style="font-size: 14px; line-height: 1.6; margin-bottom: 16px;">
+                        验证身份后，系统将为您开启专属的沉浸式测评空间。
+                    </p>
+                    
+                    <div class="showcase-tips" style="gap: 10px;">
+                        <div class="showcase-tip" style="padding: 10px 14px;">
+                            <div class="showcase-tip-icon blue" style="width: 28px; height: 28px;"><i class="fa fa-id-badge"></i></div>
+                            <span style="font-size: 13px;">身份核验：安全匹配您的专属档案</span>
+                        </div>
+                        <div class="showcase-tip" style="padding: 10px 14px;">
+                            <div class="showcase-tip-icon green" style="width: 28px; height: 28px;"><i class="fa fa-desktop"></i></div>
+                            <span style="font-size: 13px;">环境感知：视听设备极速智能自检</span>
+                        </div>
+                        <div class="showcase-tip" style="padding: 10px 14px;">
+                            <div class="showcase-tip-icon indigo" style="width: 28px; height: 28px;"><i class="fa fa-comments-o"></i></div>
+                            <span style="font-size: 13px;">全景交互：多维度沉浸式动态问答</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="showcase-slide" data-slide="1">
+                    <div class="showcase-header" style="margin-bottom: 12px;">
+                        <div class="showcase-icon-wrap blue" style="width: 44px; height: 44px; font-size: 18px;">
+                            <i class="fa fa-shield"></i>
+                        </div>
+                        <div>
+                            <h2 class="showcase-title" style="font-size: 20px;">身份与隐私</h2>
+                            <p class="showcase-subtitle" style="font-size: 13px;">企业级数据安全保障</p>
+                        </div>
+                    </div>
+                    <p class="showcase-desc" style="font-size: 14px; line-height: 1.6; margin-bottom: 16px;">
+                        采用端到端加密技术，您的面部特征与作答数据将被严格保密，仅用于本次能力评估。
+                    </p>
+                    <div class="showcase-tips" style="gap: 10px;">
+                        <div class="showcase-tip" style="padding: 10px 14px;">
+                            <div class="showcase-tip-icon blue" style="width: 28px; height: 28px;"><i class="fa fa-lock"></i></div>
+                            <span style="font-size: 13px;">数据脱敏与合规存储</span>
+                        </div>
+                        <div class="showcase-tip" style="padding: 10px 14px;">
+                            <div class="showcase-tip-icon green" style="width: 28px; height: 28px;"><i class="fa fa-check-circle-o"></i></div>
+                            <span style="font-size: 13px;">面试记录与个人身份绑定</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="showcase-slide" data-slide="2">
+                    <div class="showcase-header" style="margin-bottom: 12px;">
+                        <div class="showcase-icon-wrap green" style="width: 44px; height: 44px; font-size: 18px;">
+                            <i class="fa fa-podcast"></i>
+                        </div>
+                        <div>
+                            <h2 class="showcase-title" style="font-size: 20px;">环境感知</h2>
+                            <p class="showcase-subtitle" style="font-size: 13px;">沉浸式体验准备</p>
+                        </div>
+                    </div>
+                    <p class="showcase-desc" style="font-size: 14px; line-height: 1.6; margin-bottom: 16px;">
+                        AI 引擎高度依赖清晰的视听输入。系统将自动调优您的硬件，请确保光线充足且环境安静。
+                    </p>
+                    <div class="showcase-tips" style="gap: 10px;">
+                        <div class="showcase-tip" style="padding: 10px 14px;">
+                            <div class="showcase-tip-icon green" style="width: 28px; height: 28px;"><i class="fa fa-video-camera"></i></div>
+                            <span style="font-size: 13px;">画面清晰度与麦克风底噪检测</span>
+                        </div>
+                        <div class="showcase-tip" style="padding: 10px 14px;">
+                            <div class="showcase-tip-icon amber" style="width: 28px; height: 28px;"><i class="fa fa-wifi"></i></div>
+                            <span style="font-size: 13px;">网络延迟实时评估</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="showcase-slide" data-slide="3">
+                    <div class="showcase-header" style="margin-bottom: 12px;">
+                        <div class="showcase-icon-wrap indigo" style="width: 44px; height: 44px; font-size: 18px;">
+                            <i class="fa fa-connectdevelop"></i>
+                        </div>
+                        <div>
+                            <h2 class="showcase-title" style="font-size: 20px;">全景交互</h2>
+                            <p class="showcase-subtitle" style="font-size: 13px;">探索无限潜能</p>
+                        </div>
+                    </div>
+                    <p class="showcase-desc" style="font-size: 14px; line-height: 1.6; margin-bottom: 16px;">
+                        告别刻板题库。AI 面试官将基于您的履历与实时回答，展开动态的深度对话。
+                    </p>
+                    <div class="showcase-tips" style="gap: 10px;">
+                        <div class="showcase-tip" style="padding: 10px 14px;">
+                            <div class="showcase-tip-icon indigo" style="width: 28px; height: 28px;"><i class="fa fa-cogs"></i></div>
+                            <span style="font-size: 13px;">千人千面：问题随回答自适应展开</span>
+                        </div>
+                        <div class="showcase-tip" style="padding: 10px 14px;">
+                            <div class="showcase-tip-icon green" style="width: 28px; height: 28px;"><i class="fa fa-line-chart"></i></div>
+                            <span style="font-size: 13px;">科学评估：生成多维度能力雷达图谱</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="showcase-nav">
+                <div class="showcase-indicators" id="showcase-indicators">
+                    <span class="showcase-indicator active" data-index="0"></span>
+                    <span class="showcase-indicator" data-index="1"></span>
+                    <span class="showcase-indicator" data-index="2"></span>
+                    <span class="showcase-indicator" data-index="3"></span>
+                </div>
+                <div class="showcase-arrows">
+                    <button type="button" class="showcase-arrow" id="showcase-prev" aria-label="上一项"><i class="fa fa-chevron-left"></i></button>
+                    <button type="button" class="showcase-arrow" id="showcase-next" aria-label="下一项"><i class="fa fa-chevron-right"></i></button>
+                </div>
+            </div>
+        </section>
+
+        <section class="glass-panel form-panel">
+            <div class="form-accent-bar"></div>
+            
+            <div class="form-inner auth-form-content">
+                <div>
+                    <div>
+                        <span class="form-badge"><i class="fa fa-lock" style="font-size:10px"></i> 安全认证节点</span>
+                    </div>
+                    <h2 class="form-title">登录面试系统</h2>
+                    <p class="form-desc">请验证您的候选人身份以进入测评流。</p>
+
+                    <div class="auth-toggle">
+                        <button type="button" class="auth-toggle-btn active" onclick="window.location.href='{% url 'login' %}'">
+                            <i class="fa fa-sign-in" style="font-size:13px; margin-right:4px"></i> 账号登录
+                        </button>
+                        <button type="button" class="auth-toggle-btn" onclick="window.location.href='{% url 'register' %}'">
+                            <i class="fa fa-user-plus" style="font-size:12px; margin-right:4px"></i> 注册档案
+                        </button>
+                    </div>
+
+                    {% if messages %}
+                        <div class="mt-3 space-y-1.5">
+                            {% for message in messages %}
+                                <div class="px-3 py-2 rounded-lg text-[13px] font-medium {% if message.tags == 'error' %}bg-rose-50 text-rose-600 border border-rose-100{% else %}bg-blue-50 text-blue-600 border border-blue-100{% endif %}">
+                                    {{ message }}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <form method="post" class="auth-form">
+                    {% csrf_token %}
+                    <div class="input-group">
+                        <label for="username" class="input-label">用户名</label>
+                        <input type="text" id="username" name="username" required autocomplete="username"
+                               class="input-field"
+                               placeholder="请输入您的登录账号">
+                    </div>
+
+                    <div class="input-group" style="margin-top: 12px;">
+                        <label for="password" class="input-label">密码</label>
+                        <div class="password-wrapper">
+                            <input type="password" id="password" name="password" required autocomplete="current-password"
+                                   class="input-field" style="padding-right:40px;"
+                                   placeholder="请输入安全密码">
+                            <button type="button" class="password-toggle" onclick="togglePassword(this)" aria-label="显示密码">
+                                <i class="fa fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary">
+                        <div class="btn-shimmer"></div>
+                        <span style="position:relative;z-index:1;display:flex;align-items:center;gap:8px;">
+                            进入面试大厅
+                            <i class="fa fa-arrow-right" style="font-size:12px"></i>
+                        </span>
+                    </button>
+                </form>
+
+                <div>
+                    <div class="trust-row">
+                        <div class="trust-pill"><i class="fa fa-lock"></i> AES-256 加密</div>
+                        <div class="trust-pill"><i class="fa fa-shield"></i> 隐私合规</div>
+                        <div class="trust-pill"><i class="fa fa-cubes"></i> 稳定运行</div>
+                    </div>
+
+                    <div class="form-footer">
+                        <p class="form-footer-text">TalentScope AI 综合素质测评系统 · 探索您的无限潜能</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        function togglePassword(btn) {
+            const input = btn.previousElementSibling;
+            const icon = btn.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fa fa-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'fa fa-eye';
+            }
+        }
+
+        (function() {
+            const panel = document.getElementById('entry-panel');
+            const slides = document.querySelectorAll('.showcase-slide');
+            const indicators = document.querySelectorAll('.showcase-indicator');
+            const prevBtn = document.getElementById('showcase-prev');
+            const nextBtn = document.getElementById('showcase-next');
+            let current = 0;
+            let timer = null;
+            const INTERVAL = 6000;
+
+            function goTo(index) {
+                if (index < 0) index = slides.length - 1;
+                if (index >= slides.length) index = 0;
+                current = index;
+                slides.forEach((s, i) => s.classList.toggle('active', i === current));
+                indicators.forEach((t, i) => t.classList.toggle('active', i === current));
+            }
+
+            function next() { goTo(current + 1); }
+            function prev() { goTo(current - 1); }
+
+            function startTimer() {
+                if (timer) clearInterval(timer);
+                timer = setInterval(next, INTERVAL);
+            }
+
+            function stopTimer() {
+                if (timer) { clearInterval(timer); timer = null; }
+            }
+
+            indicators.forEach((ind, i) => {
+                ind.addEventListener('click', () => {
+                    goTo(i);
+                    startTimer();
+                });
+            });
+
+            if (prevBtn) prevBtn.addEventListener('click', () => { prev(); startTimer(); });
+            if (nextBtn) nextBtn.addEventListener('click', () => { next(); startTimer(); });
+
+            if (panel) {
+                panel.addEventListener('mouseenter', stopTimer);
+                panel.addEventListener('mouseleave', startTimer);
+            }
+
+            startTimer();
+        })();
+    </script>
+</body>
+</html>

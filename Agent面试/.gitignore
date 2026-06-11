@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+
+# Django / local db
+db.sqlite3
+
+# media & outputs
+media/
+output/
+aichat/inter/output/
+
+
+
+# system
+.DS_Store
+Thumbs.db

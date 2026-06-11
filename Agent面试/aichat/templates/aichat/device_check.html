@@ -1,0 +1,762 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>设备检测 - TalentScope</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            DEFAULT: '#6366f1', 
+                            hover: '#4f46e5',   
+                            light: '#e0e7ff',   
+                            accent: '#8b5cf6',  
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 4s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-4px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; background-color: #f8fafc; overflow: hidden; }
+        
+        /* 继承高级质感背景与容器 */
+        .bg-glow-1 { background: radial-gradient(circle, rgba(99, 102, 241, 0.1) 0%, rgba(99, 102, 241, 0) 70%); }
+        .bg-glow-2 { background: radial-gradient(circle, rgba(139, 92, 246, 0.08) 0%, rgba(139, 92, 246, 0) 70%); }
+        .bg-grid-pattern {
+            background-size: 20px 20px;
+            background-image: linear-gradient(to right, rgba(99,102,241,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(99,102,241,0.03) 1px, transparent 1px);
+        }
+
+        .premium-canvas {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(12px);
+            border-radius: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02), 0 20px 40px -10px rgba(99, 102, 241, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; }
+        .delay-1 { animation-delay: 0.1s; }
+        .delay-2 { animation-delay: 0.2s; }
+
+        @keyframes btnShimmer {
+            0% { transform: translateX(-100%) skewX(-15deg); }
+            100% { transform: translateX(200%) skewX(-15deg); }
+        }
+        .btn-shimmer {
+            position: absolute; top: 0; left: 0; width: 30%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: btnShimmer 3s infinite;
+        }
+
+        /* 极致质感检测卡片 */
+        .check-card {
+            background: linear-gradient(145deg, #ffffff 0%, rgba(248, 250, 252, 0.6) 100%);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            border-radius: 20px;
+            display: flex; flex-direction: column;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative; overflow: hidden;
+            box-shadow: 0 4px 12px -6px rgba(15, 23, 42, 0.03);
+            z-index: 1;
+        }
+        .check-card:hover { 
+            border-color: #c7d2fe; 
+            box-shadow: 0 12px 28px -6px rgba(99, 102, 241, 0.12); 
+            transform: translateY(-2px); 
+        }
+        
+        /* 智能状态联动 */
+        .check-card.pass { border-color: #34d399; background: linear-gradient(145deg, #ffffff 0%, #f0fdf4 100%); box-shadow: 0 0 0 1px rgba(52,211,153,0.15), 0 8px 24px -6px rgba(16,185,129,0.1); }
+        .check-card.fail { border-color: #f87171; background: linear-gradient(145deg, #ffffff 0%, #fef2f2 100%); box-shadow: 0 0 0 1px rgba(248,113,113,0.15), 0 8px 24px -6px rgba(239,68,68,0.1); }
+        .check-card.pending { border-color: #fbbf24; background: linear-gradient(145deg, #ffffff 0%, #fffbeb 100%); box-shadow: 0 0 0 1px rgba(251,191,36,0.15), 0 8px 24px -6px rgba(245,158,11,0.1); }
+
+        /* 环境光晕 */
+        .ambient-glow {
+            position: absolute; top: -30px; right: -30px;
+            width: 140px; height: 140px; border-radius: 50%;
+            filter: blur(40px); opacity: 0.12;
+            transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1); pointer-events: none; z-index: -1;
+        }
+        .check-card:hover .ambient-glow { opacity: 0.4; transform: scale(1.3); }
+        .check-card.pass .ambient-glow { background: #34d399 !important; opacity: 0.25; }
+        .check-card.fail .ambient-glow { background: #f87171 !important; opacity: 0.25; }
+        .check-card.pending .ambient-glow { background: #fbbf24 !important; opacity: 0.25; }
+
+        /* 拟物图标底座 */
+        .icon-dock {
+            width: 44px; height: 44px; border-radius: 12px;
+            background: #ffffff; border: 1px solid rgba(226, 232, 240, 0.8);
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 4px 10px -2px rgba(0, 0, 0, 0.04); flex-shrink: 0;
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative; z-index: 10;
+        }
+        .check-card:hover .icon-dock { transform: scale(1.08) rotate(3deg); }
+
+        /* 状态胶囊 */
+        .status-pill {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 4px 10px; border-radius: 100px;
+            font-size: 11px; font-weight: 800; font-family: 'Inter', monospace;
+            letter-spacing: 0.02em; border: 1px solid transparent;
+        }
+        .status-pill .dot { width: 6px; height: 6px; border-radius: 50%; }
+        .pill-checking { background: #e0e7ff; color: #4f46e5; border-color: #c7d2fe; }
+        .pill-checking .dot { background: #6366f1; animation: pulse 1.5s infinite; }
+        .pill-pass { background: #ecfdf5; color: #059669; border-color: #a7f3d0; }
+        .pill-pass .dot { background: #10b981; }
+        .pill-fail { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+        .pill-fail .dot { background: #ef4444; }
+        .pill-waiting { background: #f8fafc; color: #64748b; border-color: #e2e8f0; }
+        .pill-waiting .dot { background: #94a3b8; }
+        .pill-pending { background: #fffbeb; color: #d97706; border-color: #fde68a; }
+        .pill-pending .dot { background: #f59e0b; }
+
+        @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.2); } }
+
+        /* 视频与控件优化 */
+        .video-preview-box {
+            width: 100%; border-radius: 12px; overflow: hidden;
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            position: relative; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1), 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .video-preview-box video { width: 100%; height: 100%; object-fit: cover; }
+        .video-placeholder {
+            position: absolute; inset: 0; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; color: rgba(255,255,255,0.6); font-size: 12px; font-weight: 600;
+        }
+
+        .volume-bar-track {
+            height: 6px; background: #e2e8f0; border-radius: 4px; overflow: hidden; flex: 1;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .volume-bar-fill {
+            height: 100%; border-radius: 4px; background: linear-gradient(90deg, #34d399, #10b981);
+            transition: width 0.08s linear; width: 0%;
+        }
+        .volume-bar-fill.loud { background: linear-gradient(90deg, #fbbf24, #f59e0b); }
+        .volume-bar-fill.very-loud { background: linear-gradient(90deg, #f87171, #ef4444); }
+
+        .custom-select {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+            background-position: right 0.5rem center; background-repeat: no-repeat; background-size: 1rem 1rem;
+            padding-right: 2rem;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.2); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(99, 102, 241, 0.4); }
+    </style>
+    {% include 'aichat/_header_css.html' %}
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+
+    <div class="fixed top-[-10%] left-[-5%] w-[600px] h-[600px] bg-glow-1 blur-[80px] pointer-events-none z-0"></div>
+    <div class="fixed bottom-[-15%] right-[-5%] w-[700px] h-[700px] bg-glow-2 blur-[80px] pointer-events-none z-0"></div>
+
+    <div class="premium-canvas w-full max-w-[1080px] h-[90vh] max-h-[760px] min-h-[600px] flex flex-col md:flex-row relative z-10 overflow-hidden">
+        
+        <aside class="w-full md:w-[260px] lg:w-[280px] bg-slate-50 border-r border-slate-100/80 relative overflow-hidden flex flex-col flex-shrink-0">
+            <div class="absolute inset-0 bg-grid-pattern pointer-events-none"></div>
+            
+            <div class="p-6 lg:p-8 relative z-10 flex-1 flex flex-col">
+                <div class="flex items-center gap-3 mb-10">
+                    <div class="w-9 h-9 rounded-[10px] bg-gradient-to-br from-brand to-brand-accent p-[1px] shadow-md shadow-brand/20">
+                        <div class="w-full h-full bg-white rounded-[9px] flex items-center justify-center text-brand">
+                            <svg viewBox="0 0 24 24" fill="none" class="w-5 h-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="4"></circle>
+                                <line x1="21.17" y1="8" x2="12" y2="8"></line><line x1="3.95" y1="6.06" x2="8.54" y2="14"></line><line x1="10.88" y1="21.94" x2="15.46" y2="14"></line>
+                            </svg>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-[17px] font-extrabold tracking-tight text-slate-900 leading-none">TalentScope</div>
+                        <div class="text-[11px] text-brand font-bold tracking-wide mt-1">面试准备流程</div>
+                    </div>
+                </div>
+
+                <div class="relative ml-2 flex-1">
+                    <div class="absolute left-[13px] top-[24px] bottom-[30px] w-[2px] bg-slate-200/60 rounded-full"></div>
+
+                    <div class="space-y-7 relative">
+                        <div class="flex items-start gap-4">
+                            <div class="relative z-10 w-7 h-7 rounded-full bg-brand text-white border-2 border-brand-light flex items-center justify-center flex-shrink-0 shadow-[0_0_12px_rgba(99,102,241,0.4)]">
+                                <div class="absolute inset-0 rounded-full border border-brand/50 animate-pulse-slow scale-150"></div>
+                                <span class="text-[12px] font-bold">1</span>
+                            </div>
+                            <div class="pt-1">
+                                <h4 class="text-[14px] font-extrabold text-brand leading-none">设备检测</h4>
+                                <p class="text-[11px] text-brand/70 mt-1 font-medium">当前环节</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start gap-4">
+                            <div class="relative z-10 w-7 h-7 rounded-full bg-white text-slate-400 border border-slate-200 flex items-center justify-center flex-shrink-0">
+                                <span class="text-[12px] font-bold">2</span>
+                            </div>
+                            <div class="pt-1">
+                                <h4 class="text-[13px] font-bold text-slate-400 leading-none">岗位选择</h4>
+                                <p class="text-[11px] text-slate-300 mt-1">待完成</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start gap-4">
+                            <div class="relative z-10 w-7 h-7 rounded-full bg-white text-slate-400 border border-slate-200 flex items-center justify-center flex-shrink-0">
+                                <span class="text-[12px] font-bold">3</span>
+                            </div>
+                            <div class="pt-1">
+                                <h4 class="text-[13px] font-bold text-slate-400 leading-none">题型配置</h4>
+                                <p class="text-[11px] text-slate-300 mt-1">待设置</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start gap-4">
+                            <div class="relative z-10 w-7 h-7 rounded-full bg-white text-slate-400 border border-slate-200 flex items-center justify-center flex-shrink-0">
+                                <span class="text-[12px] font-bold">4</span>
+                            </div>
+                            <div class="pt-1">
+                                <h4 class="text-[13px] font-bold text-slate-400 leading-none">正式面试</h4>
+                                <p class="text-[11px] text-slate-300 mt-1">即将开始</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <a href="{% url 'logout' %}" class="mt-4 flex items-center gap-3 px-4 py-3 rounded-[14px] text-[14px] font-semibold text-slate-500 hover:bg-slate-100/80 hover:text-slate-700 transition-all -mx-1">
+                    <span class="w-7 h-7 rounded-lg flex items-center justify-center bg-white border border-slate-200/80 text-slate-500 shadow-sm flex-shrink-0">
+                        <i class="fa fa-long-arrow-left text-[13px]"></i>
+                    </span>
+                    返回登录/注册
+                </a>
+
+                <div class="mt-4 bg-white/60 rounded-xl p-3 border border-slate-100 backdrop-blur-sm">
+                    <div class="flex items-center gap-2 mb-1.5">
+                        <div class="w-1.5 h-1.5 rounded-full bg-slate-300 animate-pulse"></div>
+                        <span class="text-[10px] font-bold text-slate-500 tracking-wider">SYSTEM DIAGNOSIS</span>
+                    </div>
+                    <div class="w-full h-1 bg-slate-200 rounded-full overflow-hidden">
+                        <div class="w-[25%] h-full bg-gradient-to-r from-brand-light to-brand rounded-full"></div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <main class="flex-1 p-6 lg:p-8 flex flex-col justify-between bg-white w-full overflow-hidden">
+            
+            <div class="w-full h-full flex flex-col animate-fade-in">
+                
+                <div class="mb-4 pb-4 border-b border-slate-100 flex-shrink-0">
+                    <h1 class="text-[22px] font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
+                        设备与环境检测
+                    </h1>
+                    <p class="text-[13px] text-slate-500 mt-1.5 leading-relaxed">
+                        请确保您的视听设备与网络工作正常，这是开启 AI 沉浸式面试的基础保障。
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5 flex-1 min-h-0 overflow-hidden mb-4 pr-1">
+                    
+                    <div class="flex flex-col gap-5 overflow-hidden">
+                        <div id="camera-card" class="check-card flex-1 p-5 animate-fade-in delay-1">
+                            <div class="ambient-glow bg-indigo-500"></div>
+                            <div class="flex items-center justify-between mb-4 relative z-10">
+                                <div class="flex items-center gap-3">
+                                    <div class="icon-dock text-indigo-500 shadow-indigo-500/10">
+                                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                            <rect x="3" y="6" width="18" height="14" rx="4" stroke-width="1.5" stroke-linecap="round"/>
+                                            <circle cx="12" cy="13" r="4" stroke-width="1.5"/>
+                                            <path d="M12 11.5v.5" stroke-width="2" stroke-linecap="round" opacity="0.4"/>
+                                            <path d="M8 6V4.5C8 3.67 8.67 3 9.5 3h5c.83 0 1.5.67 1.5 1.5V6" stroke-width="1.5" opacity="0.4"/>
+                                            <circle cx="18" cy="9" r="1" fill="currentColor" opacity="0.5"/>
+                                        </svg>
+                                    </div>
+                                    <h3 class="text-[15px] font-extrabold text-slate-800 tracking-tight">摄像头检测</h3>
+                                </div>
+                                <span id="camera-status" class="status-pill pill-waiting"><span class="dot"></span>待检测</span>
+                            </div>
+                            
+                            <div class="video-preview-box flex-1 min-h-[110px] mb-3 relative z-10">
+                                <div id="camera-placeholder" class="video-placeholder">
+                                    <svg class="w-6 h-6 mb-2 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                                    正在请求设备权限…
+                                </div>
+                                <video id="camera-preview" autoplay muted playsinline class="w-full h-full relative z-10" style="display:none"></video>
+                            </div>
+                            
+                            <div class="flex gap-2 h-[36px] relative z-10">
+                                <select id="camera-select" class="custom-select flex-1 bg-white border border-slate-200 rounded-lg text-[12px] font-medium text-slate-700 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand px-3 shadow-sm">
+                                    <option value="">检测中…</option>
+                                </select>
+                                <button onclick="checkCamera()" class="px-4 bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-indigo-600 rounded-lg text-[12px] font-bold transition-all shadow-sm">
+                                    重试
+                                </button>
+                            </div>
+                            <div id="camera-error" class="hidden mt-2 p-2 bg-red-50 text-red-600 text-[11px] rounded-md border border-red-100 relative z-10"></div>
+                        </div>
+
+                        <div id="mic-card" class="check-card p-5 animate-fade-in delay-2 shrink-0">
+                            <div class="ambient-glow bg-violet-500"></div>
+                            <div class="flex items-center justify-between mb-4 relative z-10">
+                                <div class="flex items-center gap-3">
+                                    <div class="icon-dock text-violet-500 shadow-violet-500/10">
+                                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                            <rect x="9" y="3" width="6" height="11" rx="3" stroke-width="1.5"/>
+                                            <path d="M12 18v3m-3 0h6" stroke-width="1.5" stroke-linecap="round"/>
+                                            <path d="M5 11c0 3.866 3.134 7 7 7s7-3.134 7-7" stroke-width="1.5" stroke-linecap="round" opacity="0.4"/>
+                                            <path d="M9 7h6M9 10h6" stroke-width="1.5" stroke-linecap="round" opacity="0.3"/>
+                                        </svg>
+                                    </div>
+                                    <h3 class="text-[15px] font-extrabold text-slate-800 tracking-tight">麦克风阵列</h3>
+                                </div>
+                                <span id="mic-status" class="status-pill pill-waiting"><span class="dot"></span>待检测</span>
+                            </div>
+
+                            <div class="bg-white rounded-xl p-3 mb-4 border border-slate-100 shadow-[0_2px_8px_rgba(0,0,0,0.02)] flex items-center gap-3 relative z-10">
+                                <div class="w-6 h-6 rounded-full bg-slate-50 flex items-center justify-center shrink-0 border border-slate-100">
+                                    <div class="w-1.5 h-1.5 rounded-full bg-slate-400"></div>
+                                </div>
+                                <div class="flex-1">
+                                    <div class="flex justify-between text-[11px] font-bold text-slate-500 mb-1.5 tracking-wide">
+                                        <span>实时输入音量</span><span id="volume-value" class="text-brand font-mono">0%</span>
+                                    </div>
+                                    <div class="volume-bar-track"><div id="volume-bar" class="volume-bar-fill"></div></div>
+                                </div>
+                            </div>
+
+                            <div class="flex gap-2 h-[36px] relative z-10">
+                                <select id="mic-select" class="custom-select flex-1 bg-white border border-slate-200 rounded-lg text-[12px] font-medium text-slate-700 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand px-3 shadow-sm">
+                                    <option value="">检测中…</option>
+                                </select>
+                                <button onclick="checkMicrophone()" class="px-4 bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-violet-600 rounded-lg text-[12px] font-bold transition-all shadow-sm">
+                                    重试
+                                </button>
+                            </div>
+                            <div id="mic-error" class="hidden mt-2 p-2 bg-red-50 text-red-600 text-[11px] rounded-md border border-red-100 relative z-10"></div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-5 overflow-hidden">
+                        <div id="speaker-card" class="check-card flex-1 p-5 animate-fade-in delay-1">
+                            <div class="ambient-glow bg-amber-500"></div>
+                            <div class="flex items-center justify-between mb-5 relative z-10">
+                                <div class="flex items-center gap-3">
+                                    <div class="icon-dock text-amber-500 shadow-amber-500/10">
+                                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                            <path d="M11 5L6 9H3a1 1 0 00-1 1v4a1 1 0 001 1h3l5 4V5z" stroke-width="1.5" stroke-linejoin="round"/>
+                                            <path d="M15.54 8.46a5 5 0 010 7.07" stroke-width="1.5" stroke-linecap="round" opacity="0.4"/>
+                                            <path d="M18.36 5.64a9 9 0 010 12.72" stroke-width="1.5" stroke-linecap="round" opacity="0.3"/>
+                                            <circle cx="8" cy="12" r="1.5" fill="currentColor" opacity="0.5"/>
+                                        </svg>
+                                    </div>
+                                    <h3 class="text-[15px] font-extrabold text-slate-800 tracking-tight">音频输出</h3>
+                                </div>
+                                <span id="speaker-status" class="status-pill pill-waiting"><span class="dot"></span>待确认</span>
+                            </div>
+
+                            <div class="flex flex-col justify-center flex-1 relative z-10">
+                                <button id="play-test-sound" class="w-full py-3.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-[13px] font-bold hover:bg-slate-50 hover:border-amber-200 transition-all flex items-center justify-center gap-2 mb-4 shadow-sm" onclick="playTestSound()">
+                                    <svg class="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                    点击播放测试音频
+                                </button>
+                                
+                                <div id="speaker-buttons" class="space-y-3" style="display:none">
+                                    <p id="speaker-question" class="text-[12px] font-bold text-slate-500 text-center tracking-wide">是否能清晰听到测试声音？</p>
+                                    <div class="flex gap-2">
+                                        <button class="flex-1 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-[13px] font-bold transition-all shadow-sm" onclick="speakerResult(true)">听到了</button>
+                                        <button class="flex-1 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-[13px] font-bold transition-all shadow-sm" onclick="speakerResult(false)">没听到</button>
+                                    </div>
+                                </div>
+
+                                <div id="speaker-output-info" class="mt-4" style="display:none">
+                                    <select id="speaker-select" class="custom-select w-full h-[36px] bg-white border border-slate-200 rounded-lg text-[12px] font-medium text-slate-700 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand px-3 shadow-sm">
+                                        <option value="">默认输出设备</option>
+                                    </select>
+                                </div>
+                                <div id="speaker-error" class="hidden mt-2 p-2 bg-red-50 text-red-600 text-[11px] rounded-md border border-red-100"></div>
+                            </div>
+                        </div>
+
+                        <div id="network-card" class="check-card p-5 animate-fade-in delay-2 shrink-0">
+                            <div class="ambient-glow bg-blue-500"></div>
+                            <div class="flex items-center justify-between mb-4 relative z-10">
+                                <div class="flex items-center gap-3">
+                                    <div class="icon-dock text-blue-500 shadow-blue-500/10">
+                                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                            <path d="M12 20a2 2 0 100-4 2 2 0 000 4z" stroke-width="1.5"/>
+                                            <path d="M8.5 12.5a5 5 0 017 0" stroke-width="1.5" stroke-linecap="round" opacity="0.4"/>
+                                            <path d="M5 9a10 10 0 0114 0" stroke-width="1.5" stroke-linecap="round" opacity="0.3"/>
+                                            <path d="M2 5.5a14 14 0 0120 0" stroke-width="1.5" stroke-linecap="round" opacity="0.2"/>
+                                        </svg>
+                                    </div>
+                                    <h3 class="text-[15px] font-extrabold text-slate-800 tracking-tight">网络稳定性</h3>
+                                </div>
+                                <span id="network-status" class="status-pill pill-waiting"><span class="dot"></span>检测中</span>
+                            </div>
+
+                            <div class="bg-white border border-slate-100 shadow-[0_2px_8px_rgba(0,0,0,0.02)] rounded-xl p-3.5 space-y-2.5 relative z-10">
+                                <div class="flex items-center justify-between text-[12px]">
+                                    <span class="text-slate-500 font-bold">连接状态</span>
+                                    <span id="net-online" class="font-extrabold text-slate-700">--</span>
+                                </div>
+                                <div class="flex items-center justify-between text-[12px]">
+                                    <span class="text-slate-500 font-bold">网络类型</span>
+                                    <span id="net-type" class="font-bold text-slate-700 font-mono">--</span>
+                                </div>
+                                <div class="flex items-center justify-between text-[12px]">
+                                    <span class="text-slate-500 font-bold">预估下行带宽</span>
+                                    <span id="net-speed" class="font-bold text-slate-700 font-mono">--</span>
+                                </div>
+                            </div>
+                            <div id="network-error" class="hidden mt-2 p-2 bg-red-50 text-red-600 text-[11px] rounded-md border border-red-100 relative z-10"></div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="flex-shrink-0 animate-fade-in delay-2 border-t border-slate-100 pt-4 mt-auto">
+                    <div class="flex flex-col md:flex-row items-center justify-between gap-4 w-full">
+                        
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-[12px] font-bold text-slate-500 mr-2">实时状态校验:</span>
+                            <span class="px-2.5 py-1 rounded bg-slate-50 border border-slate-100 text-[11px] font-bold text-slate-600 flex items-center gap-1.5"><svg class="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg> <span id="sum-camera">待检测</span></span>
+                            <span class="px-2.5 py-1 rounded bg-slate-50 border border-slate-100 text-[11px] font-bold text-slate-600 flex items-center gap-1.5"><svg class="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path></svg> <span id="sum-mic">待检测</span></span>
+                            <span class="px-2.5 py-1 rounded bg-slate-50 border border-slate-100 text-[11px] font-bold text-slate-600 flex items-center gap-1.5"><svg class="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg> <span id="sum-speaker">待确认</span></span>
+                            <span class="px-2.5 py-1 rounded bg-slate-50 border border-slate-100 text-[11px] font-bold text-slate-600 flex items-center gap-1.5"><svg class="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"></path></svg> <span id="sum-network">检测中</span></span>
+                        </div>
+
+                        <div class="flex items-center gap-3 w-full md:w-auto justify-end">
+                            <p id="enter-hint" class="text-[12px] text-slate-400 font-medium whitespace-nowrap hidden lg:block">请完成所有检测项</p>
+                            
+                            <button id="enter-interview-btn" class="group relative overflow-hidden w-full md:w-auto px-7 py-3.5 bg-brand hover:bg-brand-hover text-white rounded-xl text-[14px] font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] shadow-[0_4px_14px_-2px_rgba(99,102,241,0.4)] disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none disabled:active:scale-100 disabled:hover:bg-brand flex-shrink-0" disabled onclick="enterInterview()">
+                                <div class="btn-shimmer hidden group-hover:block group-disabled:hidden"></div>
+                                <span class="relative z-10 flex items-center gap-2">
+                                    进入岗位选择 <svg class="w-4 h-4 opacity-0 transition-opacity transform group-hover:translate-x-1 group-disabled:translate-x-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                                </span>
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    {% include 'aichat/_header_js.html' %}
+    <script>
+        // ==================== 核心状态逻辑 ====================
+        const state = { camera: 'waiting', mic: 'waiting', speaker: 'waiting', network: 'waiting' };
+        let cameraStream = null; let micStream = null; let micAnalyser = null;
+        let micAnimFrame = null; let audioContext = null; let micHasActivity = false;
+
+        function setStatus(element, type, text) {
+            const pillClasses = { checking: 'pill-checking', pass: 'pill-pass', fail: 'pill-fail', waiting: 'pill-waiting', pending: 'pill-pending' };
+            element.className = 'status-pill ' + (pillClasses[type] || 'pill-waiting');
+            element.innerHTML = `<span class="dot"></span>${text}`;
+        }
+
+        function setCardState(cardId, type) {
+            const card = document.getElementById(cardId);
+            card.classList.remove('pass', 'fail', 'pending');
+            if (type === 'pass' || type === 'fail' || type === 'pending') card.classList.add(type);
+        }
+
+        function setSummary(elId, type, text) {
+            const el = document.getElementById(elId);
+            const colorMap = { pass: 'text-emerald-600', fail: 'text-rose-600', waiting: 'text-slate-400', checking: 'text-brand', pending: 'text-amber-600' };
+            el.className = colorMap[type] || 'text-slate-400';
+            el.textContent = text;
+        }
+
+        function showError(elId, html) {
+            const el = document.getElementById(elId);
+            el.innerHTML = html; el.style.display = 'block';
+        }
+        function hideError(elId) { document.getElementById(elId).style.display = 'none'; }
+
+        function updateEnterButton() {
+            const btn = document.getElementById('enter-interview-btn');
+            const hint = document.getElementById('enter-hint');
+            const arrow = btn.querySelector('svg');
+            
+            const cameraOk = state.camera === 'pass';
+            const micOk = state.mic === 'pass';
+            const speakerOk = state.speaker === 'pass';
+            const networkOk = state.network === 'pass';
+            const allPassed = cameraOk && micOk && speakerOk && networkOk;
+
+            btn.disabled = !allPassed;
+            if (allPassed) {
+                arrow.style.opacity = '1';
+                hint.innerHTML = `<svg class="w-4 h-4 inline mr-1 -mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> 设备状态极佳，可进入下一步`;
+                hint.className = 'text-[12px] text-emerald-600 font-bold whitespace-nowrap hidden lg:block';
+            } else {
+                arrow.style.opacity = '0';
+                const issues = [];
+                if (!cameraOk) issues.push('摄像头');
+                if (!micOk) issues.push('麦克风');
+                if (!speakerOk) issues.push('扬声器');
+                if (!networkOk) issues.push('网络');
+                hint.textContent = issues.length ? `${issues.join('、')}未通过检测` : '请先完成所有设备检测';
+                hint.className = 'text-[12px] text-slate-400 font-medium whitespace-nowrap hidden lg:block';
+            }
+        }
+
+        // ==================== 摄像头检测 ====================
+        async function checkCamera() {
+            state.camera = 'checking';
+            setStatus(document.getElementById('camera-status'), 'checking', '检测中…');
+            setSummary('sum-camera', 'checking', '检测中');
+            hideError('camera-error'); setCardState('camera-card', '');
+
+            if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
+            const video = document.getElementById('camera-preview');
+            const placeholder = document.getElementById('camera-placeholder');
+            video.style.display = 'none'; placeholder.style.display = 'flex';
+
+            try {
+                const selectedId = document.getElementById('camera-select').value;
+                const constraints = { video: selectedId ? { deviceId: { exact: selectedId } } : true };
+                cameraStream = await navigator.mediaDevices.getUserMedia(constraints);
+                video.srcObject = cameraStream;
+                video.style.display = 'block'; placeholder.style.display = 'none';
+
+                state.camera = 'pass';
+                setStatus(document.getElementById('camera-status'), 'pass', '已就绪');
+                setCardState('camera-card', 'pass'); setSummary('sum-camera', 'pass', '正常');
+                await populateCameras();
+            } catch (err) {
+                state.camera = 'fail';
+                setStatus(document.getElementById('camera-status'), 'fail', '异常');
+                setCardState('camera-card', 'fail'); setSummary('sum-camera', 'fail', '异常');
+                showError('camera-error', err.name === 'NotAllowedError' ? '<strong>未授权权限</strong>，请在浏览器中允许访问。' : `<strong>异常：</strong>${err.message}`);
+            }
+            updateEnterButton();
+        }
+
+        async function populateCameras() {
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const cameras = devices.filter(d => d.kind === 'videoinput');
+                const sel = document.getElementById('camera-select');
+                const current = sel.value; sel.innerHTML = '';
+                cameras.forEach((cam, i) => {
+                    const opt = document.createElement('option');
+                    opt.value = cam.deviceId; opt.textContent = cam.label || `摄像头 ${i + 1}`;
+                    sel.appendChild(opt);
+                });
+                if (current) sel.value = current;
+            } catch (e) {}
+        }
+        document.getElementById('camera-select').addEventListener('change', () => { if (state.camera === 'pass') checkCamera(); });
+
+        // ==================== 麦克风检测 ====================
+        async function checkMicrophone() {
+            state.mic = 'checking';
+            setStatus(document.getElementById('mic-status'), 'checking', '检测中…');
+            setSummary('sum-mic', 'checking', '检测中');
+            hideError('mic-error'); setCardState('mic-card', ''); micHasActivity = false;
+
+            if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+            if (micAnimFrame) { cancelAnimationFrame(micAnimFrame); micAnimFrame = null; }
+            if (audioContext) { audioContext.close(); audioContext = null; }
+
+            try {
+                const selectedId = document.getElementById('mic-select').value;
+                const constraints = { audio: selectedId ? { deviceId: { exact: selectedId } } : true };
+                micStream = await navigator.mediaDevices.getUserMedia(constraints);
+
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const source = audioContext.createMediaStreamSource(micStream);
+                micAnalyser = audioContext.createAnalyser();
+                micAnalyser.fftSize = 512; micAnalyser.smoothingTimeConstant = 0.8;
+                source.connect(micAnalyser);
+
+                const dataArray = new Uint8Array(micAnalyser.frequencyBinCount);
+                const volumeBar = document.getElementById('volume-bar');
+                const volumeValue = document.getElementById('volume-value');
+
+                function drawVolume() {
+                    micAnalyser.getByteFrequencyData(dataArray);
+                    let sum = 0; for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+                    const pct = Math.min(100, Math.round((sum / dataArray.length / 128) * 100));
+                    volumeBar.style.width = pct + '%'; volumeValue.textContent = pct + '%';
+
+                    volumeBar.classList.remove('loud', 'very-loud');
+                    if (pct > 70) volumeBar.classList.add('very-loud');
+                    else if (pct > 40) volumeBar.classList.add('loud');
+
+                    if (pct > 5 && !micHasActivity) {
+                        micHasActivity = true;
+                        setTimeout(() => {
+                            if (micHasActivity) {
+                                state.mic = 'pass';
+                                setStatus(document.getElementById('mic-status'), 'pass', '已就绪');
+                                setCardState('mic-card', 'pass'); setSummary('sum-mic', 'pass', '正常');
+                                updateEnterButton();
+                            }
+                        }, 800);
+                    }
+                    micAnimFrame = requestAnimationFrame(drawVolume);
+                }
+                drawVolume(); await populateMics();
+
+                setTimeout(() => {
+                    if (state.mic === 'checking' && !micHasActivity) {
+                        state.mic = 'fail';
+                        setStatus(document.getElementById('mic-status'), 'fail', '音量低');
+                        setCardState('mic-card', 'fail'); setSummary('sum-mic', 'fail', '音量低');
+                        showError('mic-error', '未检测到声音，请检查设备。');
+                        updateEnterButton();
+                    }
+                }, 8000);
+
+            } catch (err) {
+                state.mic = 'fail';
+                setStatus(document.getElementById('mic-status'), 'fail', '异常');
+                setCardState('mic-card', 'fail'); setSummary('sum-mic', 'fail', '异常');
+                showError('mic-error', err.name === 'NotAllowedError' ? '<strong>未授权麦克风权限</strong>' : '<strong>麦克风异常</strong>');
+            }
+            updateEnterButton();
+        }
+
+        async function populateMics() {
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const mics = devices.filter(d => d.kind === 'audioinput');
+                const sel = document.getElementById('mic-select');
+                const current = sel.value; sel.innerHTML = '';
+                mics.forEach((mic, i) => {
+                    const opt = document.createElement('option');
+                    opt.value = mic.deviceId; opt.textContent = mic.label || `麦克风 ${i + 1}`;
+                    sel.appendChild(opt);
+                });
+                if (current) sel.value = current;
+            } catch (e) {}
+        }
+        document.getElementById('mic-select').addEventListener('change', () => { if (state.mic !== 'waiting') checkMicrophone(); });
+
+        // ==================== 扬声器检测 ====================
+        function playTestSound() {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator(); const gain = ctx.createGain();
+            osc.type = 'sine'; osc.frequency.setValueAtTime(440, ctx.currentTime);
+            osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.3);
+            gain.gain.setValueAtTime(0.3, ctx.currentTime);
+            gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 1.2);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 1.2);
+
+            document.getElementById('speaker-buttons').style.display = 'block';
+            setStatus(document.getElementById('speaker-status'), 'pending', '待确认');
+            state.speaker = 'pending'; setCardState('speaker-card', 'pending');
+            setSummary('sum-speaker', 'pending', '待确认'); updateEnterButton(); populateSpeakers();
+        }
+
+        function speakerResult(heard) {
+            if (heard) {
+                state.speaker = 'pass';
+                setStatus(document.getElementById('speaker-status'), 'pass', '已就绪');
+                setCardState('speaker-card', 'pass'); setSummary('sum-speaker', 'pass', '正常');
+                hideError('speaker-error');
+            } else {
+                state.speaker = 'fail';
+                setStatus(document.getElementById('speaker-status'), 'fail', '未通过');
+                setCardState('speaker-card', 'fail'); setSummary('sum-speaker', 'fail', '异常');
+                showError('speaker-error', '请检查设备连接或系统音量。');
+                document.getElementById('speaker-output-info').style.display = 'block';
+            }
+            document.getElementById('speaker-buttons').style.display = 'none'; updateEnterButton();
+        }
+
+        async function populateSpeakers() {
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const outputs = devices.filter(d => d.kind === 'audiooutput');
+                if (outputs.length > 0) {
+                    const sel = document.getElementById('speaker-select'); sel.innerHTML = '';
+                    outputs.forEach((out, i) => {
+                        const opt = document.createElement('option');
+                        opt.value = out.deviceId; opt.textContent = out.label || `输出 ${i + 1}`;
+                        sel.appendChild(opt);
+                    });
+                }
+            } catch (e) {}
+        }
+
+        // ==================== 网络检测 ====================
+        function checkNetwork() {
+            const online = navigator.onLine;
+            const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+
+            document.getElementById('net-online').textContent = online ? '连接正常' : '已离线';
+            document.getElementById('net-online').className = 'font-extrabold ' + (online ? 'text-emerald-600' : 'text-rose-600');
+
+            if (conn) {
+                document.getElementById('net-type').textContent = conn.effectiveType ? conn.effectiveType.toUpperCase() : '未知';
+                document.getElementById('net-speed').textContent = conn.downlink ? (conn.downlink >= 1 ? `${conn.downlink} Mbps` : `${Math.round(conn.downlink * 1000)} Kbps`) : '不可用';
+            }
+
+            if (online) {
+                if (conn && ['slow-2g', '2g'].includes(conn.effectiveType)) {
+                    state.network = 'fail';
+                    setStatus(document.getElementById('network-status'), 'fail', '较慢');
+                    setCardState('network-card', 'fail'); setSummary('sum-network', 'fail', '较慢');
+                    showError('network-error', '网络波动大，建议切换环境。');
+                } else {
+                    state.network = 'pass';
+                    setStatus(document.getElementById('network-status'), 'pass', '已就绪');
+                    setCardState('network-card', 'pass'); setSummary('sum-network', 'pass', '极佳');
+                    hideError('network-error');
+                }
+            } else {
+                state.network = 'fail';
+                setStatus(document.getElementById('network-status'), 'fail', '离线');
+                setCardState('network-card', 'fail'); setSummary('sum-network', 'fail', '离线');
+            }
+            updateEnterButton();
+        }
+
+        window.addEventListener('online', checkNetwork); window.addEventListener('offline', checkNetwork);
+
+        // ==================== 跳转逻辑 ====================
+        function enterInterview() {
+            if (cameraStream) cameraStream.getTracks().forEach(t => t.stop());
+            if (micStream) micStream.getTracks().forEach(t => t.stop());
+            if (micAnimFrame) cancelAnimationFrame(micAnimFrame);
+            if (audioContext) audioContext.close();
+            window.location.href = "{% url 'position_select' %}";
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            checkNetwork(); checkCamera(); setTimeout(() => checkMicrophone(), 500);
+        });
+    </script>
+</body>
+</html>

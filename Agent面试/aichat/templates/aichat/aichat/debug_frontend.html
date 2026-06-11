@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>API调试页面</title>
+    <meta charset="utf-8">
+</head>
+<body>
+    <h1>API调试页面</h1>
+    <button onclick="testStartInterview()">测试开始面试</button>
+    <button onclick="testGetQuestion()">测试获取问题</button>
+    <div id="result"></div>
+
+    <script>
+        async function testStartInterview() {
+            try {
+                console.log('🚀 测试开始面试...');
+                
+                const response = await fetch('/start-interview/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                console.log('📡 响应状态:', response.status);
+                const data = await response.json();
+                console.log('📡 响应数据:', data);
+                
+                document.getElementById('result').innerHTML = 
+                    `<pre>开始面试结果: ${JSON.stringify(data, null, 2)}</pre>`;
+                
+                if (data.success) {
+                    window.sessionId = data.session_id;
+                }
+            } catch (error) {
+                console.error('❌ 错误:', error);
+                document.getElementById('result').innerHTML = 
+                    `<pre>错误: ${error.message}</pre>`;
+            }
+        }
+
+        async function testGetQuestion() {
+            if (!window.sessionId) {
+                alert('请先开始面试');
+                return;
+            }
+            
+            try {
+                console.log('🎯 测试获取问题...');
+                console.log('📝 session_id:', window.sessionId);
+                
+                const response = await fetch('/get-interview-question/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        session_id: window.sessionId
+                    })
+                });
+
+                console.log('📡 响应状态:', response.status);
+                const data = await response.json();
+                console.log('📡 响应数据:', data);
+                
+                document.getElementById('result').innerHTML = 
+                    `<pre>获取问题结果: ${JSON.stringify(data, null, 2)}</pre>`;
+            } catch (error) {
+                console.error('❌ 错误:', error);
+                document.getElementById('result').innerHTML = 
+                    `<pre>错误: ${error.message}</pre>`;
+            }
+        }
+    </script>
+</body>
+</html>
+

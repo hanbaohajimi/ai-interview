@@ -1,0 +1,133 @@
+{% load static %}
+<!-- Shared Header -->
+<header class="bg-white/95 backdrop-blur-sm border-b border-slate-200/80 sticky top-0 z-40">
+    <div class="max-w-screen-xl mx-auto px-4 sm:px-6">
+        <div class="flex items-center justify-between h-12">
+            <div class="flex items-center space-x-8">
+                <div class="flex items-center space-x-3">
+                    <button id="mobileMenuBtn"
+                        class="md:hidden p-1.5 -ml-1.5 text-slate-500 hover:text-slate-900 transition-colors"
+                        aria-label="打开菜单">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                    </button>
+                    <a href="{% url 'chat' %}" class="flex items-center space-x-2.5">
+                        <div class="w-8 h-8 bg-slate-900 rounded-lg flex items-center justify-center">
+                            <i class="fa fa-diamond text-white text-xs"></i>
+                        </div>
+                        <span class="text-base font-bold text-slate-900 tracking-tight">TalentScope</span>
+                    </a>
+                </div>
+                <nav class="hidden md:flex items-center space-x-1">
+                    <a href="{% url 'device_check' %}{% if active_nav != 'device_check' %}?next={{ request.path }}{% endif %}"
+                        class="nav-link {% if active_nav == 'device_check' %}active{% endif %} px-3 py-4 text-base font-medium {% if active_nav == 'device_check' %}text-slate-900{% else %}text-slate-500 hover:text-slate-900{% endif %}">设备检测</a>
+                    <a href="{% url 'position_select' %}"
+                        class="nav-link {% if active_nav == 'position_select' %}active{% endif %} px-3 py-4 text-base font-medium {% if active_nav == 'position_select' %}text-slate-900{% else %}text-slate-500 hover:text-slate-900{% endif %}">岗位选择</a>
+                    <a href="{% url 'question_setting' %}"
+                        class="nav-link {% if active_nav == 'question_setting' %}active{% endif %} px-3 py-4 text-base font-medium {% if active_nav == 'question_setting' %}text-slate-900{% else %}text-slate-500 hover:text-slate-900{% endif %}">题型设置</a>
+                    <a href="{% url 'chat' %}"
+                        class="nav-link {% if active_nav == 'chat' %}active{% endif %} px-3 py-4 text-base font-medium {% if active_nav == 'chat' %}text-slate-900{% else %}text-slate-500 hover:text-slate-900{% endif %}">面试</a>
+                    <a href="{% url 'resume' %}"
+                        class="nav-link {% if active_nav == 'resume' %}active{% endif %} px-3 py-4 text-base font-medium {% if active_nav == 'resume' %}text-slate-900{% else %}text-slate-500 hover:text-slate-900{% endif %}">我的简历</a>
+                    <a href="{% url 'interview_history' %}"
+                        class="nav-link {% if active_nav == 'history' %}active{% endif %} px-3 py-4 text-base font-medium {% if active_nav == 'history' %}text-slate-900{% else %}text-slate-500 hover:text-slate-900{% endif %}">历史记录</a>
+                </nav>
+            </div>
+            <div class="flex items-center">
+                <div class="relative">
+                    <button id="userDropdownBtn"
+                        class="flex items-center space-x-2 px-3 py-1.5 rounded-lg text-base text-slate-600 hover:bg-slate-100 transition-colors">
+                        <div class="w-7 h-7 bg-slate-200 rounded-full flex items-center justify-center">
+                            <i class="fa fa-user text-slate-500 text-xs"></i>
+                        </div>
+                        <span class="hidden sm:inline font-medium">{{ user.username }}</span>
+                        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </button>
+                    <div id="userDropdown"
+                        class="hidden dropdown-menu absolute right-0 mt-1 w-48 bg-white rounded-xl shadow-lg border border-slate-200 py-1.5 z-50">
+                        <a href="{% url 'device_check' %}{% if active_nav != 'device_check' %}?next={{ request.path }}{% endif %}"
+                            class="block px-4 py-2.5 text-base text-slate-700 hover:bg-slate-50 transition-colors"><i
+                                class="fa fa-cog mr-2.5 text-slate-400 w-4 text-center"></i>设备检测</a>
+                        <a href="{% url 'position_select' %}"
+                            class="block px-4 py-2.5 text-base text-slate-700 hover:bg-slate-50 transition-colors"><i
+                                class="fa fa-briefcase mr-2.5 text-slate-400 w-4 text-center"></i>岗位选择</a>
+                        <a href="{% url 'question_setting' %}"
+                            class="block px-4 py-2.5 text-base text-slate-700 hover:bg-slate-50 transition-colors"><i
+                                class="fa fa-sliders mr-2.5 text-slate-400 w-4 text-center"></i>题型设置</a>
+                        <a href="{% url 'chat' %}"
+                            class="block px-4 py-2.5 text-base text-slate-700 hover:bg-slate-50 transition-colors"><i
+                                class="fa fa-comments mr-2.5 text-slate-400 w-4 text-center"></i>面试</a>
+                        <a href="{% url 'resume' %}"
+                            class="block px-4 py-2.5 text-base text-slate-700 hover:bg-slate-50 transition-colors"><i
+                                class="fa fa-file-text mr-2.5 text-slate-400 w-4 text-center"></i>我的简历</a>
+                        <a href="{% url 'interview_history' %}"
+                            class="block px-4 py-2.5 text-base text-slate-700 hover:bg-slate-50 transition-colors"><i
+                                class="fa fa-history mr-2.5 text-slate-400 w-4 text-center"></i>历史记录</a>
+                        <div class="border-t border-slate-100 my-1.5"></div>
+                        <a href="{% url 'logout' %}"
+                            class="block px-4 py-2.5 text-base text-rose-600 hover:bg-rose-50 transition-colors"><i
+                                class="fa fa-sign-out mr-2.5 text-rose-400 w-4 text-center"></i>退出登录</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- Mobile Drawer -->
+<div id="mobileDrawerOverlay" class="fixed inset-0 bg-black/40 z-50 hidden transition-opacity" style="opacity:0">
+    <div id="mobileDrawer"
+        class="absolute left-0 top-0 bottom-0 w-72 bg-white shadow-2xl transform -translate-x-full transition-transform duration-300">
+        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+            <div class="flex items-center space-x-2.5">
+                <div class="w-8 h-8 bg-slate-900 rounded-lg flex items-center justify-center">
+                    <i class="fa fa-diamond text-white text-xs"></i>
+                </div>
+                <span class="text-base font-bold text-slate-900">TalentScope</span>
+            </div>
+            <button id="mobileDrawerClose" class="p-1.5 text-slate-400 hover:text-slate-900 transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">
+                    </path>
+                </svg>
+            </button>
+        </div>
+        <nav class="p-3 space-y-0.5">
+            <a href="{% url 'device_check' %}{% if active_nav != 'device_check' %}?next={{ request.path }}{% endif %}"
+                class="flex items-center space-x-3 px-4 py-3 rounded-xl {% if active_nav == 'device_check' %}bg-slate-100 text-slate-900 font-semibold{% else %}text-slate-600 hover:bg-slate-50 font-medium{% endif %} text-base transition-colors">
+                <i class="fa fa-cog {% if active_nav == 'device_check' %}text-slate-500{% else %}text-slate-400{% endif %} w-4 text-center"></i><span>设备检测</span>
+            </a>
+            <a href="{% url 'position_select' %}"
+                class="flex items-center space-x-3 px-4 py-3 rounded-xl {% if active_nav == 'position_select' %}bg-slate-100 text-slate-900 font-semibold{% else %}text-slate-600 hover:bg-slate-50 font-medium{% endif %} text-base transition-colors">
+                <i class="fa fa-briefcase {% if active_nav == 'position_select' %}text-slate-500{% else %}text-slate-400{% endif %} w-4 text-center"></i><span>岗位选择</span>
+            </a>
+            <a href="{% url 'question_setting' %}"
+                class="flex items-center space-x-3 px-4 py-3 rounded-xl {% if active_nav == 'question_setting' %}bg-slate-100 text-slate-900 font-semibold{% else %}text-slate-600 hover:bg-slate-50 font-medium{% endif %} text-base transition-colors">
+                <i class="fa fa-sliders {% if active_nav == 'question_setting' %}text-slate-500{% else %}text-slate-400{% endif %} w-4 text-center"></i><span>题型设置</span>
+            </a>
+            <a href="{% url 'chat' %}"
+                class="flex items-center space-x-3 px-4 py-3 rounded-xl {% if active_nav == 'chat' %}bg-slate-100 text-slate-900 font-semibold{% else %}text-slate-600 hover:bg-slate-50 font-medium{% endif %} text-base transition-colors">
+                <i class="fa fa-comments {% if active_nav == 'chat' %}text-slate-500{% else %}text-slate-400{% endif %} w-4 text-center"></i><span>面试</span>
+            </a>
+            <a href="{% url 'resume' %}"
+                class="flex items-center space-x-3 px-4 py-3 rounded-xl {% if active_nav == 'resume' %}bg-slate-100 text-slate-900 font-semibold{% else %}text-slate-600 hover:bg-slate-50 font-medium{% endif %} text-base transition-colors">
+                <i class="fa fa-file-text {% if active_nav == 'resume' %}text-slate-500{% else %}text-slate-400{% endif %} w-4 text-center"></i><span>我的简历</span>
+            </a>
+            <a href="{% url 'interview_history' %}"
+                class="flex items-center space-x-3 px-4 py-3 rounded-xl {% if active_nav == 'history' %}bg-slate-100 text-slate-900 font-semibold{% else %}text-slate-600 hover:bg-slate-50 font-medium{% endif %} text-base transition-colors">
+                <i class="fa fa-history {% if active_nav == 'history' %}text-slate-500{% else %}text-slate-400{% endif %} w-4 text-center"></i><span>历史记录</span>
+            </a>
+        </nav>
+        <div class="absolute bottom-0 left-0 right-0 p-4 border-t border-slate-100">
+            <a href="{% url 'logout' %}"
+                class="flex items-center space-x-3 px-4 py-3 rounded-xl text-rose-600 hover:bg-rose-50 font-medium text-base transition-colors">
+                <i class="fa fa-sign-out text-rose-400 w-4 text-center"></i><span>退出登录</span>
+            </a>
+        </div>
+    </div>
+</div>

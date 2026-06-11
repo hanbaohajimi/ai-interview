@@ -1,0 +1,17 @@
+<!-- Shared Header CSS -->
+<style>
+    .nav-link { position: relative; transition: color 0.15s; }
+    .nav-link::after {
+        content: '';
+        position: absolute; bottom: 0; left: 0; right: 0;
+        height: 2px; background: #0f172a; border-radius: 1px;
+        transform: scaleX(0); transition: transform 0.2s;
+    }
+    .nav-link.active::after { transform: scaleX(1); }
+    .nav-link:hover::after { transform: scaleX(0.6); }
+    .dropdown-menu { animation: dropdownIn 0.15s ease-out; }
+    @keyframes dropdownIn {
+        from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+        to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+</style>

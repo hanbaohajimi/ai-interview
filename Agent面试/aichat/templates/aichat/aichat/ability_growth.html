@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>能力成长曲线 - TalentScope</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', system-ui, sans-serif; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .metric-btn {
+            transition: all 0.15s ease;
+        }
+        .metric-btn.active {
+            color: #0f172a;
+            background: #e2e8f0;
+            border-color: #cbd5e1;
+            box-shadow: 0 8px 24px rgba(148, 163, 184, 0.18);
+        }
+        .chart-panel {
+            background:
+                radial-gradient(circle at top left, rgba(99, 102, 241, 0.08), transparent 34%),
+                radial-gradient(circle at top right, rgba(16, 185, 129, 0.08), transparent 30%),
+                linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+        }
+        .chart-canvas-wrap {
+            background: rgba(255, 255, 255, 0.72);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            border-radius: 20px;
+            padding: 18px 18px 8px;
+            backdrop-filter: blur(8px);
+        }
+    </style>
+    {% include 'aichat/_header_css.html' %}
+</head>
+<body class="bg-slate-50/80 min-h-screen">
+    {% with active_nav='history' %}{% include 'aichat/_header.html' %}{% endwith %}
+
+    <main class="max-w-6xl mx-auto py-8 px-4 sm:px-6">
+        <div class="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div>
+                <p class="text-sm text-emerald-600 font-semibold mb-2">能力成长</p>
+                <h1 class="text-2xl font-bold text-slate-900 tracking-tight">能力成长曲线</h1>
+                <p class="text-sm text-slate-500 mt-2">基于历史已完成面试，展示总体评分、技术能力、沟通能力和解题能力的变化趋势。</p>
+            </div>
+            <div class="text-sm text-slate-500">
+                最近 {{ growth_points|length }} 次有效面试记录
+            </div>
+        </div>
+
+        {% if latest_point %}
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                <div class="text-xs font-semibold text-slate-500 mb-2">最新总体评分</div>
+                <div class="text-3xl font-bold text-slate-900">{{ latest_point.overall_score|floatformat:1 }}</div>
+                <div class="text-xs text-slate-400 mt-2">{{ latest_point.label }}</div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                <div class="text-xs font-semibold text-slate-500 mb-2">最新技术能力</div>
+                <div class="text-3xl font-bold text-indigo-600">{{ latest_point.technical_competency|floatformat:1 }}</div>
+                <div class="text-xs text-slate-400 mt-2">{{ latest_point.session_id }}</div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                <div class="text-xs font-semibold text-slate-500 mb-2">最新沟通能力</div>
+                <div class="text-3xl font-bold text-emerald-600">{{ latest_point.communication_skills|floatformat:1 }}</div>
+                <div class="text-xs text-slate-400 mt-2">{{ latest_point.session_id }}</div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                <div class="text-xs font-semibold text-slate-500 mb-2">最新解题能力</div>
+                <div class="text-3xl font-bold text-amber-500">{{ latest_point.problem_solving|floatformat:1 }}</div>
+                <div class="text-xs text-slate-400 mt-2">{{ latest_point.session_id }}</div>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="chart-panel rounded-3xl shadow-sm overflow-hidden">
+            {% if growth_points %}
+            <div class="p-6 border-b border-slate-100">
+                <h2 class="text-lg font-bold text-slate-900">成长趋势图</h2>
+                <p class="text-sm text-slate-500 mt-1">仅展示最近 20 条记录，横轴为时间顺序，纵轴为能力评分。</p>
+            </div>
+            <div class="p-6">
+                <div class="chart-canvas-wrap">
+                <div class="h-[420px]">
+                    <canvas id="growthChart"></canvas>
+                </div>
+                </div>
+                <div class="mt-5 flex flex-wrap gap-3">
+                    <button type="button" class="metric-btn active inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-600 bg-slate-50 border border-slate-200 rounded-xl hover:bg-slate-100" data-metric="overall_score">
+                        <i class="fa fa-line-chart mr-2 text-slate-700"></i>总体评分
+                    </button>
+                    <button type="button" class="metric-btn inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-600 bg-slate-50 border border-slate-200 rounded-xl hover:bg-slate-100" data-metric="technical_competency">
+                        <i class="fa fa-code mr-2 text-indigo-600"></i>技术能力
+                    </button>
+                    <button type="button" class="metric-btn inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-600 bg-slate-50 border border-slate-200 rounded-xl hover:bg-slate-100" data-metric="communication_skills">
+                        <i class="fa fa-comments-o mr-2 text-emerald-600"></i>沟通能力
+                    </button>
+                    <button type="button" class="metric-btn inline-flex items-center px-4 py-2 text-sm font-semibold text-slate-600 bg-slate-50 border border-slate-200 rounded-xl hover:bg-slate-100" data-metric="problem_solving">
+                        <i class="fa fa-lightbulb-o mr-2 text-amber-500"></i>解题能力
+                    </button>
+                </div>
+            </div>
+            <div class="px-6 pb-6">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full text-sm">
+                        <thead>
+                            <tr class="text-left text-slate-500 border-b border-slate-100">
+                                <th class="py-3 pr-4 font-semibold">序号</th>
+                                <th class="py-3 pr-4 font-semibold">时间</th>
+                                <th class="py-3 pr-4 font-semibold">会话</th>
+                                <th class="py-3 pr-4 font-semibold">总体评分</th>
+                                <th class="py-3 pr-4 font-semibold">技术能力</th>
+                                <th class="py-3 pr-4 font-semibold">沟通能力</th>
+                                <th class="py-3 font-semibold">解题能力</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-slate-700">
+                            {% for point in growth_points %}
+                            <tr class="border-b border-slate-50 last:border-0">
+                                <td class="py-3 pr-4">{{ point.index }}</td>
+                                <td class="py-3 pr-4">{{ point.label }}</td>
+                                <td class="py-3 pr-4">{{ point.session_id }}</td>
+                                <td class="py-3 pr-4">{{ point.overall_score|floatformat:1 }}</td>
+                                <td class="py-3 pr-4">{{ point.technical_competency|floatformat:1 }}</td>
+                                <td class="py-3 pr-4">{{ point.communication_skills|floatformat:1 }}</td>
+                                <td class="py-3">{{ point.problem_solving|floatformat:1 }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% else %}
+            <div class="px-6 py-20 text-center">
+                <div class="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-5">
+                    <i class="fa fa-line-chart text-2xl text-slate-400"></i>
+                </div>
+                <h2 class="text-lg font-bold text-slate-900 mb-2">还没有可绘制的成长数据</h2>
+                <p class="text-sm text-slate-500 mb-8">至少完成一场面试后，这里才会生成能力成长曲线。</p>
+                <a href="{% url 'chat' %}" class="inline-flex items-center px-6 py-3 bg-slate-900 text-white text-sm font-semibold rounded-xl hover:bg-slate-800 transition-colors">
+                    <i class="fa fa-play mr-2 text-xs"></i>开始面试
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </main>
+
+    {{ chart_points|json_script:"growth-data" }}
+
+    {% include 'aichat/_header_js.html' %}
+
+    <script>
+        const growthDataElement = document.getElementById('growth-data');
+        const growthData = growthDataElement ? JSON.parse(growthDataElement.textContent) : [];
+        const ctx = document.getElementById('growthChart');
+        const metricButtons = Array.from(document.querySelectorAll('.metric-btn'));
+
+        function createGradient(baseColor) {
+            const gradient = ctx.getContext('2d').createLinearGradient(0, 0, 0, 420);
+            if (baseColor === '#0f172a') {
+                gradient.addColorStop(0, 'rgba(15, 23, 42, 0.24)');
+                gradient.addColorStop(1, 'rgba(15, 23, 42, 0.02)');
+            } else if (baseColor === '#4f46e5') {
+                gradient.addColorStop(0, 'rgba(79, 70, 229, 0.24)');
+                gradient.addColorStop(1, 'rgba(79, 70, 229, 0.02)');
+            } else if (baseColor === '#10b981') {
+                gradient.addColorStop(0, 'rgba(16, 185, 129, 0.22)');
+                gradient.addColorStop(1, 'rgba(16, 185, 129, 0.02)');
+            } else {
+                gradient.addColorStop(0, 'rgba(245, 158, 11, 0.22)');
+                gradient.addColorStop(1, 'rgba(245, 158, 11, 0.02)');
+            }
+            return gradient;
+        }
+
+        const metricConfig = {
+            overall_score: {
+                label: '总体评分',
+                color: '#0f172a',
+                background: '#0f172a',
+                borderWidth: 3,
+                pointRadius: 4,
+                pointHoverRadius: 6,
+            },
+            technical_competency: {
+                label: '技术能力',
+                color: '#4f46e5',
+                background: '#4f46e5',
+                borderWidth: 3,
+                pointRadius: 4,
+                pointHoverRadius: 6,
+            },
+            communication_skills: {
+                label: '沟通能力',
+                color: '#10b981',
+                background: '#10b981',
+                borderWidth: 3,
+                pointRadius: 4,
+                pointHoverRadius: 6,
+            },
+            problem_solving: {
+                label: '解题能力',
+                color: '#f59e0b',
+                background: '#f59e0b',
+                borderWidth: 3,
+                pointRadius: 4,
+                pointHoverRadius: 6,
+            }
+        };
+
+        if (ctx && growthData.length) {
+            const labels = growthData.map(item => item.label);
+            const chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: metricConfig.overall_score.label,
+                            data: growthData.map(item => item.overall_score),
+                            borderColor: metricConfig.overall_score.color,
+                            backgroundColor: createGradient(metricConfig.overall_score.background),
+                            borderWidth: metricConfig.overall_score.borderWidth,
+                            fill: true,
+                            tension: 0.35,
+                            pointRadius: metricConfig.overall_score.pointRadius,
+                            pointHoverRadius: metricConfig.overall_score.pointHoverRadius,
+                            pointBackgroundColor: '#ffffff',
+                            pointBorderWidth: 2,
+                            pointBorderColor: metricConfig.overall_score.color,
+                            pointHitRadius: 16,
+                            cubicInterpolationMode: 'monotone'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(15, 23, 42, 0.92)',
+                            displayColors: false,
+                            padding: 12,
+                            titleColor: '#f8fafc',
+                            bodyColor: '#e2e8f0',
+                            titleFont: {
+                                size: 12,
+                                weight: '700'
+                            },
+                            bodyFont: {
+                                size: 12
+                            },
+                            callbacks: {
+                                label(context) {
+                                    return `${context.dataset.label}: ${Number(context.parsed.y).toFixed(1)} 分`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            min: 0,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: '能力评分',
+                                color: '#475569',
+                                font: {
+                                    size: 12,
+                                    weight: '700'
+                                },
+                                padding: {
+                                    bottom: 10
+                                }
+                            },
+                            ticks: {
+                                stepSize: 20,
+                                color: '#64748b',
+                                padding: 10,
+                                callback(value) {
+                                    return `${value}分`;
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(148, 163, 184, 0.16)',
+                                drawBorder: false
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: '面试时间',
+                                color: '#475569',
+                                font: {
+                                    size: 12,
+                                    weight: '700'
+                                },
+                                padding: {
+                                    top: 10
+                                }
+                            },
+                            ticks: {
+                                color: '#64748b',
+                                maxRotation: 0,
+                                minRotation: 0,
+                                autoSkip: true,
+                                maxTicksLimit: 8
+                            },
+                            grid: {
+                                color: 'rgba(226, 232, 240, 0.55)',
+                                drawBorder: false,
+                                tickLength: 8
+                            }
+                        }
+                    }
+                }
+            });
+
+            function setActiveMetric(metricKey) {
+                const config = metricConfig[metricKey];
+                if (!config) return;
+
+                chart.data.datasets[0].label = config.label;
+                chart.data.datasets[0].data = growthData.map(item => item[metricKey]);
+                chart.data.datasets[0].borderColor = config.color;
+                chart.data.datasets[0].backgroundColor = createGradient(config.background);
+                chart.data.datasets[0].borderWidth = config.borderWidth;
+                chart.data.datasets[0].pointRadius = config.pointRadius;
+                chart.data.datasets[0].pointHoverRadius = config.pointHoverRadius;
+                chart.data.datasets[0].pointBorderColor = config.color;
+                chart.update();
+
+                metricButtons.forEach(button => {
+                    button.classList.toggle('active', button.dataset.metric === metricKey);
+                });
+            }
+
+            metricButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    setActiveMetric(button.dataset.metric);
+                });
+            });
+        }
+    </script>
+</body>
+</html>
